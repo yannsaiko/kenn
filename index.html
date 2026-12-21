@@ -1328,7 +1328,6 @@
         if (!isValidBarcodeCheckDigit(code)) return null;
         return code;
       }
-      // 全規格モードでも数字バーコードは必ずチェックデジット検証
       if (/^[0-9]+$/.test(code)) {
         if (code.length < 8 || code.length > 14) return null;
         if ((code.length === 13 || code.length === 12 || code.length === 8) && !isValidBarcodeCheckDigit(code)) {
@@ -1432,67 +1431,69 @@
       finally { clearTimeout(timer); }
     }
 
-    async function fetchSurugayaHtml(word, category, page) {
-      const targetUrl = buildSurugayaUrl(word, category, page);
-      const customProxy = getProxyUrl();
-      const endpoints = [];
-
-      if (customProxy) {
-        const q = `category=${encodeURIComponent(category)}&search_word=${encodeURIComponent(word)}&page=${page}`;
-        endpoints.push({ name: "専用プロキシ", url: `${customProxy}/?${q}` });
-      }
-      endpoints.push(
-        { name: "自動中継A", url: `https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}` },
-        { name: "自動中継B", url: `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}` },
-        { name: "自動中継C", url: `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}` }
-      );
-
-      let lastErr = "接続エラー";
-      for (const ep of endpoints) {
-        try {
-          const res = await fetchWithTimeout(ep.url, {}, 11000);
-          if (!res.ok) { lastErr = `${ep.name}: HTTP ${res.status}`; continue; }
-          const html = await res.text();
-          if (!html || html.length < 500) { lastErr = `${ep.name}: 空レスポンス`; continue; }
-          if (html.includes("Just a moment") || html.includes("cf-browser-verification")) {
-            lastErr = `${ep.name}: アクセス制限`; continue;
-          }
-          if (!html.includes("駿河屋") && !html.includes("買取") && !html.includes("suruga-ya")) {
-            lastErr = `${ep.name}: 想定外ページ`; continue;
-          }
-          return { html, via: ep.name };
-        } catch (err) {
-          lastErr = `${ep.name}: ${err.name === "AbortError" ? "タイムアウト" : err.message}`;
-        }
-      }
-      throw new Error(lastErr);
-    }
-
+    // ★ 駿河屋HTML解析（最新DOM・価格先頭表示・入れ子要素・該当件数表記に対応）
     function parseSurugayaHtml(html, currentPage = 1) {
       const doc = new DOMParser().parseFromString(html, "text/html");
       const fullText = (doc.body ? doc.body.textContent : "").replace(/\s+/g, " ");
-      const countMatch = fullText.match(/全\s*([0-9,]+)\s*件|([0-9,]+)\s*件中/);
-      const totalText = countMatch ? `全${countMatch[1] || countMatch[2]}件` : "";
+      const countMatch = fullText.match(/該当件数[：:\s]*([0-9,]+)|全\s*([0-9,]+)\s*件|([0-9,]+)\s*件中/);
+      const totalNum = countMatch
+        ? parseInt((countMatch[1] || countMatch[2] || countMatch[3]).replace(/,/g, ""), 10)
+        : null;
+      const totalText = totalNum !== null ? `全${totalNum.toLocaleString("ja-JP")}件` : "";
 
-      const rawCandidates = Array.from(
-        doc.querySelectorAll("table.list tr.list, tr.list, .item_box, .item, table tr, li")
-      ).filter(el => {
-        const t = el.textContent || "";
-        return (t.includes("買取価格") || t.includes("メールにてお見積り")) && t.length < 2500;
-      });
+      const isExplicitEmpty =
+        totalNum === 0 ||
+        /検索結果が見つかりません|該当する商品は見つかりません|一致する商品は見つかりません|お探しの商品は見つかりません|該当件数[：:\s]*0(?:\D|$)/.test(fullText);
 
-      const itemNodes = rawCandidates.filter(el => {
-        return !rawCandidates.some(other => other !== el && el.contains(other));
-      });
+      // 戦略1：kaitori_detail リンクから親の商品ブロックを確実に特定
+      const anchoredSet = new Set();
+      for (const a of doc.querySelectorAll("a[href*='kaitori_detail']")) {
+        let cur = a.parentElement;
+        for (let depth = 0; depth < 7 && cur && cur !== doc.body; depth++) {
+          const t = (cur.textContent || "").replace(/\s+/g, " ");
+          const tag = cur.tagName;
+          if (tag === "TABLE" || tag === "MAIN" || tag === "SECTION" || t.length > 3500) break;
+          if (t.includes("買取価格") || t.includes("メールにてお見積り") || /[0-9,]+円/.test(t)) {
+            anchoredSet.add(cur);
+            break;
+          }
+          cur = cur.parentElement;
+        }
+      }
+
+      // 戦略2：リンク起点で見つからない場合の汎用ブロック抽出（価格のみの狭い子要素は無視）
+      let itemNodes = Array.from(anchoredSet);
+      if (!itemNodes.length) {
+        const rawCandidates = Array.from(
+          doc.querySelectorAll("table.list tr.list, tr.list, .item_box, .item, ul.list > li, table tr, li, div")
+        ).filter(el => {
+          const t = (el.textContent || "").replace(/\s+/g, " ").trim();
+          if (t.length < 22 || t.length > 3000) return false;
+          const hasPrice = t.includes("買取価格") || t.includes("メールにてお見積り");
+          if (!hasPrice) return false;
+          const hasItemHint =
+            Boolean(el.querySelector("a[href]")) ||
+            /発売日|型番|JAN/.test(t);
+          return hasItemHint;
+        });
+
+        itemNodes = rawCandidates.filter(el => {
+          return !rawCandidates.some(other => other !== el && el.contains(other));
+        });
+      }
 
       const items = [];
       const seenKeys = new Set();
-      const ignoreTitles = new Set(["詳細", "カートへ", "選択する", "売却カートへ入れる", "お気に入りに追加", "画像"]);
+      const ignoreTitles = new Set([
+        "詳細", "カートへ", "選択する", "売却カートへ入れる",
+        "お気に入りに追加", "画像", "もっと見る", "メールにてお見積り"
+      ]);
 
       for (const node of itemNodes) {
         const text = (node.textContent || "").replace(/\s+/g, " ").trim();
         const priceMatch =
           text.match(/買取価格[：:\s]*([0-9,]+円|メールにてお見積り|お見積り)/) ||
+          text.match(/(メールにてお見積り)/) ||
           text.match(/([0-9,]+円)/);
         if (!priceMatch) continue;
 
@@ -1508,18 +1509,29 @@
         const url = detailLink ? toAbsoluteSurugayaUrl(detailLink.getAttribute("href")) : "";
 
         let title = "";
-        for (const sel of [".title a", ".title", "h2", "h3", "td.item a", "a[href*='kaitori_detail']", "strong"]) {
+        for (const sel of [".title a", ".title", "h2", "h3", "td.item a", "a[href*='kaitori_detail']", ".item_name", "strong"]) {
           for (const el of node.querySelectorAll(sel)) {
             const c = (el.textContent || "").replace(/\s+/g, " ").trim();
-            if (c && c.length >= 2 && !ignoreTitles.has(c) && !c.startsWith("買取価格")) {
-              title = c; break;
+            if (
+              c &&
+              c.length >= 2 &&
+              !ignoreTitles.has(c) &&
+              !c.startsWith("買取価格") &&
+              !/^[0-9,]+円$/.test(c)
+            ) {
+              title = c;
+              break;
             }
           }
           if (title) break;
         }
         if (!title) {
-          title = text.split(/発売日[：:]|型番[：:]|JANコード[：:]|買取価格[：:]/)[0]
-            .replace(/選択する|詳細|カートへ/g, "").trim();
+          title = text
+            .replace(/買取価格[：:\s]*(?:[0-9,]+円|メールにてお見積り|お見積り)/g, " ")
+            .replace(/選択する|売却カートへ入れる|詳細|カートへ|\[価格上昇中\]/g, " ")
+            .split(/発売日[：:]|型番[：:]|JAN(?:コード)?[：:]/)[0]
+            .replace(/\s+/g, " ")
+            .trim();
         }
         if (!title || title.length < 2) continue;
 
@@ -1562,7 +1574,54 @@
         return href.includes(`page=${nextPageNum}`) || txt.includes("次へ") || txt === "»";
       });
 
-      return { items, totalText, hasNext };
+      return { items, totalText, totalNum, hasNext, isExplicitEmpty };
+    }
+
+    // ★ パース結果まで検証し、制限ページや形式不一致なら自動で次の中継へフォールバック
+    async function fetchSurugayaHtml(word, category, page) {
+      const targetUrl = buildSurugayaUrl(word, category, page);
+      const customProxy = getProxyUrl();
+      const endpoints = [];
+
+      if (customProxy) {
+        const q = `category=${encodeURIComponent(category)}&search_word=${encodeURIComponent(word)}&page=${page}`;
+        endpoints.push({ name: "専用プロキシ", url: `${customProxy}/?${q}` });
+      }
+      endpoints.push(
+        { name: "自動中継A", url: `https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}` },
+        { name: "自動中継B", url: `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}` },
+        { name: "自動中継C", url: `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}` }
+      );
+
+      let lastErr = "接続エラー";
+      for (const ep of endpoints) {
+        try {
+          const res = await fetchWithTimeout(ep.url, {}, 12000);
+          if (!res.ok) { lastErr = `${ep.name}: HTTP ${res.status}`; continue; }
+          const html = await res.text();
+          if (!html || html.length < 500) { lastErr = `${ep.name}: 空レスポンス`; continue; }
+          if (
+            html.includes("Just a moment") ||
+            html.includes("cf-browser-verification") ||
+            html.includes("Attention Required") ||
+            html.includes("Access Denied")
+          ) {
+            lastErr = `${ep.name}: アクセス制限`; continue;
+          }
+          if (!html.includes("駿河屋") && !html.includes("買取") && !html.includes("suruga-ya")) {
+            lastErr = `${ep.name}: 想定外ページ`; continue;
+          }
+
+          const parsed = parseSurugayaHtml(html, page);
+          if (parsed.items.length > 0 || parsed.isExplicitEmpty) {
+            return { html, parsed, via: ep.name };
+          }
+          lastErr = `${ep.name}: 検索結果を解析不可（ページ形式不一致または年齢確認・制限）`;
+        } catch (err) {
+          lastErr = `${ep.name}: ${err.name === "AbortError" ? "タイムアウト" : err.message}`;
+        }
+      }
+      throw new Error(lastErr);
     }
 
     function renderLiveResults() {
@@ -1610,7 +1669,7 @@
 
     async function runLiveSearch(word, typeLabel, options = {}) {
       const cleaned = word.trim();
-      if (!cleaned) return;
+      if (!cleaned) return { count: 0 };
       const category = options.category !== undefined ? options.category : getSelectedCategory();
       const page = options.page || 1;
       const append = Boolean(options.append);
@@ -1640,14 +1699,24 @@
       status.innerHTML = `<span><span class="spinner"></span>「${esc(cleaned)}」（${esc(CATEGORY_NAMES[category] || "全商品")}）を取得中...</span>`;
 
       try {
-        const { html, via } = await fetchSurugayaHtml(cleaned, category, page);
-        const parsed = parseSurugayaHtml(html, page);
+        const { parsed, via } = await fetchSurugayaHtml(cleaned, category, page);
 
         if (!parsed.items.length && !append) {
-          status.innerHTML = `<span>該当商品が見つかりませんでした（${esc(via)}）。別のコードやキーワードでお試しください。</span>`;
+          // カテゴリ絞り込みで0件なら自動で「全商品」で再検索
+          if (category && !options.noCategoryRetry) {
+            status.innerHTML = `<span><span class="spinner"></span>「${esc(CATEGORY_NAMES[category] || category)}」で0件のため「全商品」で再検索中...</span>`;
+            return await runLiveSearch(cleaned, typeLabel, { ...options, category: "", page: 1, noCategoryRetry: true });
+          }
+
+          status.innerHTML = `<span>「${esc(cleaned)}」の該当商品が見つかりませんでした（${esc(via)}）。ワードを短くするか公式ページでご確認ください。</span>`;
           const fallbackItem = /^[0-9]{8,14}$/.test(cleaned) ? { jan: cleaned, title: cleaned } : { title: cleaned };
-          listEl.innerHTML = renderCompareRowHtml(fallbackItem);
-          return;
+          listEl.innerHTML = `
+            <a class="btn btn-sub" href="${esc(officialUrl)}" target="_blank" rel="noopener" style="margin:0 0 8px;">
+              🔗 駿河屋公式で「${esc(cleaned)}」の検索結果を確認
+            </a>
+            ${renderCompareRowHtml(fallbackItem)}
+          `;
+          return { count: 0, via };
         }
 
         displayedItems = displayedItems.concat(parsed.items);
@@ -1657,6 +1726,7 @@
         `;
         renderLiveResults();
         loadMoreBtn.style.display = parsed.hasNext ? "block" : "none";
+        return { count: parsed.items.length, via };
       } catch (err) {
         const fallbackItem = /^[0-9]{8,14}$/.test(cleaned) ? { jan: cleaned, title: cleaned } : { title: cleaned };
         status.innerHTML = `
@@ -1671,6 +1741,7 @@
           </a>
           ${renderCompareRowHtml(fallbackItem)}
         `;
+        return { count: -1, error: err.message };
       }
     }
 
@@ -1824,7 +1895,6 @@
 
       if (isScanning) {
         await stopScanner();
-        // iOS Safari でカメラハードウェアが完全に解放されるまで少し待機
         await new Promise(r => setTimeout(r, 200));
       }
 
@@ -1932,7 +2002,6 @@
       const prevConfirmed = lastScanMap.get(code) || 0;
       if (now - prevConfirmed < 4000) return;
 
-      // 連続一致（クオラム投票）で単発の誤読を完全ブロック
       const requiredVotes = document.getElementById("strictVoteCheck").checked ? 3 : 2;
       scanVoteBuffer = scanVoteBuffer.filter(v => now - v.ts <= 1800);
       scanVoteBuffer.push({ code, ts: now });
@@ -1948,7 +2017,6 @@
 
       if (matchCount < requiredVotes) return;
 
-      // 確定
       scanVoteBuffer = [];
       updateScanVoteUi(null);
       lastScanMap.set(code, now);
@@ -2310,7 +2378,6 @@
       box.style.display = "block";
     }
 
-    // ★ 写真バーコード読取（通常→高コントラスト→90度回転の3段階リトライ＋チェックデジット検証）
     async function tryDecodeFileOnce(file, janOnly, ignore192) {
       if ("BarcodeDetector" in window) {
         try {
@@ -2495,9 +2562,10 @@
 
       const promptText =
         cropHint +
-        '駿河屋の買取検索で見つけやすい情報をJSONのみで返してください。' +
-        '形式: {"productName":"正式な商品名または読み取った名称","jan":"読み取れたJAN/ISBN数字のみ(不明なら空)","kataban":"読み取れた型番(不明なら空)","keywords":["駿河屋でヒットしやすい短い検索語1","検索語2","検索語3"],"category":""} ' +
-        'categoryは次のIDから最も近いものを1つ選択(不明なら空文字): 3=映像ソフト, 4=音楽ソフト, 5=おもちゃ・ホビー, 10=グッズ・ファッション, 2=ゲーム, 6=パソコン・スマホ, 8=家電・カメラ・AV機器, 7=書籍・コミック, 11=同人';
+        '駿河屋の買取検索で確実にヒットしやすい情報をJSONのみで返してください。' +
+        '形式: {"productName":"正式な日本語商品名","jan":"読み取れたJAN/ISBN数字のみ(不明なら空)","kataban":"読み取れた型番(不明なら空)","keywords":["最もヒットしやすい短い日本語検索語(2〜3語)","やや詳しい日本語検索語","別表記の検索語"],"category":""} ' +
+        '注意: keywords[0]は記号やメーカー名を省いた短い日本語ワードにしてください。' +
+        'categoryは次のIDから最も近いものを文字列で1つ選択(不明なら空文字): "3"=映像ソフト, "4"=音楽ソフト, "5"=おもちゃ・ホビー, "10"=グッズ・ファッション, "2"=ゲーム, "6"=パソコン・スマホ, "8"=家電・カメラ・AV機器, "7"=書籍・コミック, "11"=同人';
 
       const prefModel = getGeminiModelPref();
       const defaultModels = [
@@ -2545,7 +2613,8 @@
           const parsed = JSON.parse(cleanedJson);
 
           const candidates = [];
-          const catId = CATEGORY_NAMES[parsed.category] ? parsed.category : "";
+          const rawCat = parsed.category !== undefined && parsed.category !== null ? String(parsed.category).trim() : "";
+          const catId = CATEGORY_NAMES[rawCat] ? rawCat : "";
 
           if (parsed.jan) {
             const j = String(parsed.jan).replace(/[^0-9]/g, "");
@@ -2555,7 +2624,7 @@
           }
           if (parsed.kataban) {
             const k = String(parsed.kataban).trim().toUpperCase();
-            candidates.push({ label: `型番: ${k}`, query: k, strong: true, category: catId });
+            candidates.push({ label: `型番: ${k}`, query: k, strong: true, category: "" });
           }
           if (Array.isArray(parsed.keywords)) {
             parsed.keywords.forEach((kw, idx) => {
@@ -2578,7 +2647,16 @@
           showPhotoCandidates(candidates, candidates[0].query, catId);
 
           if (autoSearch) {
-            runLiveSearch(candidates[0].query, working.isCropped ? "切抜AI検索" : "AI写真検索", { category: candidates[0].category || "" });
+            const searchType = working.isCropped ? "切抜AI検索" : "AI写真検索";
+            const maxTry = Math.min(3, candidates.length);
+            for (let i = 0; i < maxTry; i++) {
+              const cand = candidates[i];
+              document.getElementById("photoSearchInput").value = cand.query;
+              const result = await runLiveSearch(cand.query, searchType, {
+                category: i === 0 ? (cand.category || "") : ""
+              });
+              if (result && result.count !== 0) break;
+            }
           }
           return true;
         } catch (err) {
