@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>減額基準リスト | 駿河屋 買取ガイド</title>
+  <style>
+    :root {
+      --primary: #006b54;
+      --primary-dark: #004f3d;
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #222222;
+      --muted: #5f6368;
+      --border: #dcdfe4;
+      --ok-bg: #eef8f4;
+      --ok-border: #8fd1b9;
+      --ok-text: #0b6e4f;
+      --down-bg: #fff8e6;
+      --down-border: #f5d07a;
+      --down-text: #9c6500;
+      --heavy-bg: #fff1e6;
+      --heavy-border: #f5b07a;
+      --heavy-text: #b84a00;
+      --ng-bg: #fef2f2;
+      --ng-border: #f5b7b1;
+      --ng-text: #c0241c;
+      --info-bg: #eef4ff;
+      --info-border: #9ec0fa;
+      --info-text: #1a56db;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding-bottom: 60px;
+    }
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 14px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    }
+    .back-link {
+      color: #fff;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      background: rgba(255,255,255,0.18);
+      padding: 6px 10px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .header-title {
+      font-size: 15px;
+      font-weight: 800;
+      text-align: center;
+      flex: 1;
+    }
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 12px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 15px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      margin-bottom: 14px;
+    }
+    h2 {
+      margin: 0 0 10px;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .search-input {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 16px;
+      margin-bottom: 10px;
+      background: #fff;
+    }
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .chip {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .ctrl-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .mini-btn {
+      background: #e9ecef;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--text);
+    }
+
+    /* 共通注意事項グリッド */
+    .common-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    @media (min-width: 560px) {
+      .common-grid { grid-template-columns: 1fr 1fr; }
+    }
+    .rule-box {
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 13px;
+    }
+    .rule-box h3 {
+      margin: 0 0 6px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .rule-box ul {
+      margin: 0;
+      padding-left: 18px;
+    }
+    .rule-box li { margin-bottom: 5px; }
+    .rule-box li:last-child { margin-bottom: 0; }
+
+    .tone-ok { background: var(--ok-bg); border: 1px solid var(--ok-border); }
+    .tone-ok h3 { color: var(--ok-text); }
+    .tone-down { background: var(--down-bg); border: 1px solid var(--down-border); }
+    .tone-down h3 { color: var(--down-text); }
+    .tone-heavy { background: var(--heavy-bg); border: 1px solid var(--heavy-border); }
+    .tone-heavy h3 { color: var(--heavy-text); }
+    .tone-ng { background: var(--ng-bg); border: 1px solid var(--ng-border); }
+    .tone-ng h3 { color: var(--ng-text); }
+    .tone-info { background: var(--info-bg); border: 1px solid var(--info-border); }
+    .tone-info h3 { color: var(--info-text); }
+
+    /* 図解カード */
+    .visual-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .visual-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 8px;
+      text-align: center;
+      background: #fff;
+      font-size: 12px;
+    }
+    .visual-card svg {
+      width: 48px;
+      height: 48px;
+      margin-bottom: 4px;
+    }
+    .visual-card strong {
+      display: block;
+      margin-bottom: 2px;
+      font-size: 12.5px;
+    }
+
+    /* クイックジャンプ */
+    .jump-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .jump-btn {
+      font-size: 11.5px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: #f1f3f5;
+      color: var(--text);
+      border: 1px solid #e0e3e7;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .jump-btn:active { background: #dfe3e8; }
+
+    /* カテゴリ別アコーディオン */
+    details.cat-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      margin-bottom: 9px;
+      overflow: hidden;
+      scroll-margin-top: 64px;
+    }
+    details.cat-card summary {
+      padding: 13px 14px;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #fafbfc;
+      gap: 8px;
+    }
+    details.cat-card summary::-webkit-details-marker { display: none; }
+    .cat-summary-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .count-pill {
+      font-size: 11px;
+      background: #e9ecef;
+      color: #444;
+      padding: 2px 7px;
+      border-radius: 99px;
+      font-weight: 700;
+    }
+    .toggle-icon {
+      color: var(--primary);
+      font-weight: 900;
+      font-size: 16px;
+      width: 18px;
+      text-align: center;
+    }
+    details.cat-card[open] .toggle-icon::before { content: "－"; }
+    details.cat-card:not([open]) .toggle-icon::before { content: "＋"; }
+
+    .cat-body {
+      padding: 12px;
+      border-top: 1px solid #eee;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .item-row {
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 99px;
+      width: fit-content;
+      color: #fff;
+    }
+    .b-ok { background: var(--ok-text); }
+    .b-down { background: #c57f00; }
+    .b-heavy { background: var(--heavy-text); }
+    .b-ng { background: var(--ng-text); }
+    .b-info { background: var(--info-text); }
+
+    .sub-note {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .ext-btn {
+      display: block;
+      width: 100%;
+      text-align: center;
+      padding: 12px;
+      border-radius: 8px;
+      background: #e9ecef;
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 13.5px;
+      margin-top: 8px;
+    }
+    .top-fab {
+      position: fixed;
+      right: 14px;
+      bottom: 16px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 99px;
+      padding: 10px 14px;
+      font-size: 12px;
+      font-weight: 800;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      cursor: pointer;
+      z-index: 25;
+    }
+    mark {
+      background: #fff066;
+      padding: 0 2px;
+      border-radius: 2px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="back-link" href="./index.html">← 検索に戻る</a>
+    <div class="header-title">駿河屋 減額基準リスト</div>
+    <span style="width:74px;"></span>
+  </header>
+
+  <div class="container">
+    <!-- 1. 共通注意事項 -->
+    <div class="card">
+      <h2>📌 全カテゴリ共通の減額ルール（7項目）</h2>
+      <div class="common-grid">
+        <div class="rule-box tone-heavy">
+          <h3>▼ 大幅減額・買取不可になりやすいもの</h3>
+          <ul>
+            <li><strong>1. 必須付属品の欠品</strong>（箱・ケース、説明書/解説書、動作に必要な付属機器）→ 大幅減額</li>
+            <li><strong>4. ペット臭・タバコ臭</strong>などの臭い付着 → 大幅減額（程度により買取不可）</li>
+          </ul>
+        </div>
+        <div class="rule-box tone-down">
+          <h3>▼ 減額対象になるもの</h3>
+          <ul>
+            <li><strong>2. 同梱特典品の欠品</strong> → 減額対象</li>
+            <li><strong>3. 傷み・汚れ・日焼け等</strong>（本体・付属品・パッケージ）→ 減額（程度により買取不可）</li>
+            <li><strong>5. セット買取の混在</strong>（通常版セットに限定版混在など）→ セット査定不可・単品査定の場合あり</li>
+          </ul>
+        </div>
+        <div class="rule-box tone-ok" style="grid-column: 1 / -1;">
+          <h3>〇 減額対象にならないもの（安心ポイント）</h3>
+          <ul>
+            <li><strong>6. 通常使用による自然な傷み・汚れ</strong>（対象：CD / DVD / ゲームソフト / PCソフト / 書籍）<br>
+              <span class="sub-note">例：背表紙上の小破れ、CDジャケットや説明書出し入れ時のケース爪跡、CDセンターホールの小ヒビ、箱の開封折れ ※ただし高額商品は少しの傷みでも減額対象の場合あり</span>
+            </li>
+            <li><strong>7. 古い商品の経年劣化</strong> → 減額対象外</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- 視覚的なOK / NG図解 -->
+      <div class="visual-grid">
+        <div class="visual-card">
+          <svg viewBox="0 0 64 64" fill="none">
+            <rect x="12" y="10" width="40" height="44" rx="5" fill="#eef8f4" stroke="#0b6e4f" stroke-width="2.5"/>
+            <path d="M22 33L29 40L43 24" stroke="#0b6e4f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <strong>減額なしの例</strong>
+          はがき・チラシ・帯なし（書籍等）／自然な爪跡／経年劣化
+        </div>
+        <div class="visual-card">
+          <svg viewBox="0 0 64 64" fill="none">
+            <rect x="12" y="10" width="40" height="44" rx="5" fill="#fef2f2" stroke="#c0241c" stroke-width="2.5"/>
+            <path d="M23 23L41 41M41 23L23 41" stroke="#c0241c" stroke-width="4" stroke-linecap="round"/>
+          </svg>
+          <strong>大幅減額・不可の例</strong>
+          箱や説明書の欠品／タバコ・ペット臭／修復不能キズ／主要パーツ欠け
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. 検索・絞り込みパネル -->
+    <div class="card">
+      <h2>🔍 カテゴリ別 減額基準を検索</h2>
+      <input id="searchInput" class="search-input" type="search" placeholder="キーワード検索（例：帯、説明書、ブリスター、電池、キズ）" />
+      <div class="filter-row" id="statusFilters">
+        <button class="chip active" data-filter="all">すべて</button>
+        <button class="chip" data-filter="ng">× 買取不可</button>
+        <button class="chip" data-filter="heavy">▼ 大幅減額</button>
+        <button class="chip" data-filter="down">▼ 減額対象</button>
+        <button class="chip" data-filter="ok">〇 減額なし</button>
+      </div>
+      <div class="ctrl-row">
+        <span id="matchCount">全24カテゴリ表示中</span>
+        <div style="display:flex; gap:6px;">
+          <button id="expandAllBtn" class="mini-btn" type="button">すべて開く</button>
+          <button id="collapseAllBtn" class="mini-btn" type="button">すべて閉じる</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. カテゴリクイックジャンプ -->
+    <div class="card">
+      <h2>📑 カテゴリ目次（タップで移動）</h2>
+      <div id="jumpList" class="jump-wrap"></div>
+    </div>
+
+    <!-- 4. カテゴリ別アコーディオン一覧 -->
+    <div id="categoryList"></div>
+
+    <!-- 公式リンク -->
+    <div class="card">
+      <a class="ext-btn" href="https://www.suruga-ya.jp/kaitori/man/hyou/kaitorihin.html" target="_blank" rel="noopener">
+        駿河屋公式「減額基準リスト」を開く
+      </a>
+      <a class="ext-btn" href="./index.html" style="background: var(--primary); color:#fff;">
+        ← 買取検索ツール（バーコード・JAN・型番）へ戻る
+      </a>
+    </div>
+  </div>
+
+  <button class="top-fab" onclick="window.scrollTo({top:0, behavior:'smooth'})">▲ TOP</button>
+
+  <script>
+    // ステータス種別: ok(減額なし), down(減額), heavy(大幅減額/減額or不可), ng(買取不可), info(補足・目安)
+    const STATUS_META = {
+      ok:    { label: "〇 減額対象外・問題なし", badge: "b-ok",    tone: "tone-ok" },
+      down:  { label: "▼ 減額対象",             badge: "b-down",  tone: "tone-down" },
+      heavy: { label: "▼ 大幅減額 / 不可の場合あり", badge: "b-heavy", tone: "tone-heavy" },
+      ng:    { label: "× 買取不可",             badge: "b-ng",    tone: "tone-ng" },
+      info:  { label: "ℹ 補足・査定目安",        badge: "b-info",  tone: "tone-info" }
+    };
+
+    const DEDUCTION_DATA = [
+      {
+        id: "books",
+        icon: "📚",
+        title: "書籍全般（コミック・攻略本・写真集等）",
+        items: [
+          { type: "heavy", text: "付録（付属CD、ポスター等）が欠品している場合は、減額または買取不可" },
+          { type: "ng",    text: "一部コピー誌は買取不可" },
+          { type: "ok",    text: "はがき、チラシ、帯の有無は減額対象外" },
+          { type: "info",  text: "サインについては、イベント特典や整理券、証明書、入手経路詳細等があれば考慮" }
+        ]
+      },
+      {
+        id: "cd",
+        icon: "💿",
+        title: "CD",
+        items: [
+          { type: "ng", text: "CDに修復不可能なディスクキズがあるものは買取不可" },
+          { type: "ok", text: "はがき、チラシの有無は減額対象外" }
+        ]
+      },
+      {
+        id: "record",
+        icon: "🎵",
+        title: "レコード",
+        items: [
+          { type: "heavy", text: "型番違い、ジャケットの欠品、レコード本体のみの場合は大幅な減額対象" }
+        ]
+      },
+      {
+        id: "video",
+        icon: "📀",
+        title: "ブルーレイディスク（BD）・DVD・VHS",
+        items: [
+          { type: "ng", text: "ブルーレイディスク・DVDに修復不可能なディスクキズがあるものは買取不可" },
+          { type: "ng", text: "VHSはテープに傷みやヨレなどがあるものは買取不可" },
+          { type: "ok", text: "はがき、チラシの有無は減額対象外" }
+        ]
+      },
+      {
+        id: "ld",
+        icon: "💽",
+        title: "LD（レーザーディスク）",
+        items: [
+          { type: "ng", text: "ディスクに目に見えるキズがあるものは買取不可" },
+          { type: "ng", text: "ディスクに修復不可能なキズがあるものは買取不可" },
+          { type: "ok", text: "はがき、チラシの有無は減額対象外" }
+        ]
+      },
+      {
+        id: "disc-game",
+        icon: "🎮",
+        title: "ディスクタイプのゲーム（PS2・PCソフト等）",
+        items: [
+          { type: "down", text: "中箱が破れていたり、傷み、日焼け、染み、潰れのあるものは減額対象" },
+          { type: "ng",   text: "ディスクに修復不可能なキズがあるものは買取不可" },
+          { type: "ok",   text: "はがき、チラシの有無は減額対象外（※一部対象外の商品あり）" }
+        ]
+      },
+      {
+        id: "cartridge-game",
+        icon: "🕹",
+        title: "カセットタイプのゲーム（FC・MD・GB等）",
+        items: [
+          { type: "ok", text: "はがき、チラシの有無は減額対象外（※一部対象外の商品あり）" }
+        ]
+      },
+      {
+        id: "console",
+        icon: "📺",
+        title: "ゲーム機本体",
+        items: [
+          { type: "down", text: "内蔵電池切れがある場合は減額対象" },
+          { type: "ok",   text: "はがき、チラシの有無は減額対象外" },
+          { type: "info", text: "動作不良品や動作必需品（コントローラー、ケーブル類等）が欠品しているゲーム機は、一部商品のみ買取可（公式の「動作不良品買取リスト」対象品）" }
+        ]
+      },
+      {
+        id: "arcade",
+        icon: "👾",
+        title: "アーケードゲーム基板",
+        items: [
+          { type: "info",  text: "駿河屋で動作確認が取れる場合のみ買取" },
+          { type: "ng",    text: "バックアップ電池切れ・セキュリティチップ・ドンクル等欠品による動作不可は買取不可" },
+          { type: "down",  text: "非純正ROM、手書きシールの貼られたROMがある場合は減額対象" },
+          { type: "heavy", text: "封印シールが剥がされているものは、減額もしくは買取不可" }
+        ]
+      },
+      {
+        id: "old-pc",
+        icon: "💻",
+        title: "オールドパソコン ハード・ソフト（PC-98・TOWNS等）",
+        items: [
+          { type: "info", text: "オールドPC本体は動作必須環境（キーボード/ケーブル類/説明書等）の欠品なし・動作可能な場合のみ買取" },
+          { type: "ng",   text: "フロッピータイプのオールドソフトは動作不良の場合、買取不可" }
+        ]
+      },
+      {
+        id: "appliances",
+        icon: "📱",
+        title: "家電（スマホ・タブレット・AV機器等）",
+        items: [
+          { type: "down",  text: "キャリアモデルの携帯・スマホ・タブレットで、ネットワーク利用制限が「△」または「×」判定の場合は減額（※「○」判定は減額対象外）" },
+          { type: "down",  text: "充電用ケーブル・ACアダプタ等が付属する商品で、本来の純正品以外を同梱している場合は減額" },
+          { type: "heavy", text: "市販電池を使用する機器の端子部分等に錆や液漏れがある場合は、減額または買取不可" },
+          { type: "heavy", text: "機器本体やリモコンなどのボタンが一部反応しない、または反応が悪い場合は、減額または買取不可" },
+          { type: "ng",    text: "PSEマークが本体・箱などに記載されていないモバイルバッテリーは買取不可" }
+        ]
+      },
+      {
+        id: "tcg",
+        icon: "🃏",
+        title: "トレーディングカード",
+        visual: "tcg",
+        items: [
+          { type: "down",  text: "カード表裏両面の傷、スレ、反りの大きなもの、小さな折れがあるものは減額対象" },
+          { type: "ng",    text: "カードの減額対象が複数箇所・複数該当する場合は買取不可" },
+          { type: "ng",    text: "カードの破れ、書き込み、水濡れ、日焼け、大きな折れがあるものは買取不可" },
+          { type: "heavy", text: "発売から一定年数が経過し高額になるコレクション性の高いカードは、少量のキズでも大きく減額される場合あり" },
+          { type: "info",  text: "高額品の状態目安：【ランクS表記（完品・極美品）】経年劣化・初期キズ等もなくほぼ新品同様での上限価格 ／ 【ランク表記なし（並品）】経年劣化を考慮して目立ったキズがない状態での上限価格" }
+        ]
+      },
+      {
+        id: "sleeve",
+        icon: "🛡",
+        title: "トレカスリーブ",
+        items: [
+          { type: "down", text: "開封済みのものは減額" }
+        ]
+      },
+      {
+        id: "figure",
+        icon: "🗿",
+        title: "フィギュア",
+        visual: "figure",
+        items: [
+          { type: "down",  text: "特典品、付属品（パーツ・台座等）、説明書がないものは減額対象" },
+          { type: "ng",    text: "本体・本体の主要パーツが欠けているものは買取不可" },
+          { type: "down",  text: "ブリスターパッケージは一部でも開封済みのものは減額対象" },
+          { type: "down",  text: "ヘッダー付PP袋入商品は開封済みのものは減額対象" },
+          { type: "down",  text: "箱・ブリスターパッケージがないもの、箱の状態不備（傷み、破れ、ヤケ、水濡れ等）は減額対象" },
+          { type: "down",  text: "特典品、付属品（パーツ・台座等）が破損している場合は減額対象" },
+          { type: "heavy", text: "補修痕・カスタマイズありの場合は、減額もしくは買取不可" },
+          { type: "heavy", text: "動作不良（発光ギミック不良・電池サビ等）の場合は、減額もしくは買取不可" },
+          { type: "heavy", text: "関節に不備があるものは、減額もしくは買取不可" },
+          { type: "heavy", text: "版権証紙シールが剥がれている場合は、減額もしくは買取不可" }
+        ]
+      },
+      {
+        id: "t-figure",
+        icon: "🎁",
+        title: "トレーディングフィギュア・カプセルトイ",
+        items: [
+          { type: "down", text: "特典品、付属品（パーツ・台座等）が破損または欠品しているものは減額対象" },
+          { type: "ng",   text: "本体が欠けているものは買取不可" }
+        ]
+      },
+      {
+        id: "doll",
+        icon: "🎀",
+        title: "ドール・ドールアクセサリー",
+        items: [
+          { type: "down",  text: "ブリスターパッケージは一部でも開封済みのものは減額対象" },
+          { type: "heavy", text: "補修痕・カスタマイズありの場合は、減額もしくは買取不可" },
+          { type: "heavy", text: "動作不良（発光ギミック不良・電池サビ等）の場合は、減額もしくは買取不可" },
+          { type: "heavy", text: "関節に不備があるものは、減額もしくは買取不可" },
+          { type: "heavy", text: "版権証紙シールが剥がれている場合は、減額もしくは買取不可" }
+        ]
+      },
+      {
+        id: "toy",
+        icon: "🤖",
+        title: "おもちゃ",
+        items: [
+          { type: "heavy", text: "動作不良（発光ギミック不良・電池サビ等）の場合は、減額もしくは買取不可" },
+          { type: "down",  text: "「販売時に付属していた取扱説明書」がない場合は減額対象（※メーカーHPの説明書を印刷して添付しても欠品扱い）" }
+        ]
+      },
+      {
+        id: "plamo",
+        icon: "🛠",
+        title: "プラモデル・ミニチュアゲーム",
+        items: [
+          { type: "ok",    text: "少数のパーツがランナーから外れている程度であれば問題なし" },
+          { type: "heavy", text: "外れているパーツが多く、付属品がすべて揃っているか確認が困難な場合は、買取不可または大幅な減額" },
+          { type: "ng",    text: "塗料類（瓶塗料、マーカータイプ、スプレータイプ等すべて）は状態にかかわらず買取不可" },
+          { type: "ng",    text: "工具類は原則「未使用品」のみ買取対象。使用済み・使用感ありと判断された場合は買取不可" }
+        ]
+      },
+      {
+        id: "plush",
+        icon: "🧸",
+        title: "ぬいぐるみ",
+        items: [
+          { type: "down", text: "汚れのあるもの、付属品が欠けているものは減額対象" },
+          { type: "down", text: "タグ、箱、袋がついていないものは減額となる場合あり" },
+          { type: "ng",   text: "クリーニングで落とせない汚れのあるものは買取不可" }
+        ]
+      },
+      {
+        id: "block",
+        icon: "🧱",
+        title: "ブロック",
+        items: [
+          { type: "down", text: "開封済みのものや組立済みのものは減額対象" },
+          { type: "down", text: "特典品、付属品（パーツ・台座等）、説明書の無いものは減額対象" }
+        ]
+      },
+      {
+        id: "boardgame",
+        icon: "🎲",
+        title: "ボードゲーム",
+        items: [
+          { type: "down", text: "コマ類、特殊ダイスの欠品は減額対象" },
+          { type: "ng",   text: "ゲームができないくらい内容物が欠品しているものは買取不可" },
+          { type: "down", text: "和訳シールがカードに貼り付けてある場合は減額対象" },
+          { type: "down", text: "和訳付きで発売されている商品で和訳ルールが欠品している場合は減額対象" },
+          { type: "down", text: "ルールがコピーの場合は減額対象" }
+        ]
+      },
+      {
+        id: "simgame",
+        icon: "🗺",
+        title: "シミュレーションゲーム",
+        items: [
+          { type: "down", text: "コマ類、特殊ダイス、ゲーム表の欠品は減額対象" },
+          { type: "ng",   text: "ゲームができないくらい内容物が欠品しているものは買取不可" },
+          { type: "down", text: "ユニット（カウンター）が切り離されている場合は減額対象" },
+          { type: "ng",   text: "ユニットの数が明らかに足りない場合は買取不可" },
+          { type: "down", text: "和訳付きで発売されている商品で和訳ルールが欠品している場合は減額対象" },
+          { type: "down", text: "ルールがコピーの場合は減額対象" }
+        ]
+      },
+      {
+        id: "poster",
+        icon: "🖼",
+        title: "ポスター",
+        items: [
+          { type: "ng", text: "紙製の雑誌付録ポスターで、アート紙・コート紙・マットコート紙・上質紙等のポスター印刷用紙でないものは買取不可" }
+        ]
+      },
+      {
+        id: "case",
+        icon: "📦",
+        title: "ケース",
+        items: [
+          { type: "ng", text: "ケース本体に型番やJANコードの印字がなく、外箱の欠品や外箱への印字もない等で製品の特定ができないものは買取不可" }
+        ]
+      }
+    ];
+
+    // 補足ビジュアルカード
+    const VISUALS = {
+      tcg: `
+        <div class="visual-grid">
+          <div class="visual-card">
+            <strong style="color:#0b6e4f;">ランクS（完品・極美品）</strong>
+            初期キズ・経年劣化もなし<br>ほぼ新品同様の上限価格
+          </div>
+          <div class="visual-card">
+            <strong style="color:#1a56db;">ランク表記なし（並品）</strong>
+            経年劣化を考慮して<br>目立ったキズなしの上限価格
+          </div>
+        </div>
+      `,
+      figure: `
+        <div class="visual-grid">
+          <div class="visual-card">
+            <strong style="color:#9c6500;">要チェック① パッケージ</strong>
+            ブリスターの一部開封・<br>ヘッダーPP袋開封・箱ヤケは減額
+          </div>
+          <div class="visual-card">
+            <strong style="color:#c0241c;">要チェック② 本体・証紙</strong>
+            版権証紙シール剥がれ・<br>関節不備・主要パーツ欠けに注意
+          </div>
+        </div>
+      `
+    };
+
+    let currentFilter = "all";
+    let currentQuery = "";
+
+    function esc(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[s]));
+    }
+
+    function highlight(text, q) {
+      const safe = esc(text);
+      if (!q) return safe;
+      const escapedQ = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      return safe.replace(new RegExp(`(${escapedQ})`, "gi"), "<mark>$1</mark>");
+    }
+
+    function renderJumpList() {
+      const el = document.getElementById("jumpList");
+      el.innerHTML = DEDUCTION_DATA.map(cat => `
+        <button class="jump-btn" type="button" onclick="jumpToCat('${cat.id}')">
+          ${cat.icon} ${esc(cat.title.split("（")[0])}
+        </button>
+      `).join("");
+    }
+
+    window.jumpToCat = id => {
+      // フィルターで隠れていたら全表示に戻す
+      if (currentFilter !== "all" || currentQuery) {
+        currentFilter = "all";
+        currentQuery = "";
+        document.getElementById("searchInput").value = "";
+        document.querySelectorAll("#statusFilters .chip").forEach(c => {
+          c.classList.toggle("active", c.dataset.filter === "all");
+        });
+        renderCategories();
+      }
+      const target = document.getElementById(`cat-${id}`);
+      if (target) {
+        target.open = true;
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    };
+
+    function renderCategories() {
+      const container = document.getElementById("categoryList");
+      const q = currentQuery.trim().toLowerCase();
+      let visibleCats = 0;
+
+      const html = DEDUCTION_DATA.map(cat => {
+        const titleMatch = q && cat.title.toLowerCase().includes(q);
+        const matchedItems = cat.items.filter(item => {
+          const statusOk = currentFilter === "all" || item.type === currentFilter;
+          const textOk = !q || titleMatch || item.text.toLowerCase().includes(q);
+          return statusOk && textOk;
+        });
+
+        if (!matchedItems.length) return "";
+        visibleCats++;
+
+        const shouldOpen = Boolean(q || currentFilter !== "all");
+        const itemsHtml = matchedItems.map(item => {
+          const meta = STATUS_META[item.type];
+          return `
+            <div class="item-row ${meta.tone}">
+              <span class="badge ${meta.badge}">${meta.label}</span>
+              <div>${highlight(item.text, currentQuery.trim())}</div>
+            </div>
+          `;
+        }).join("");
+
+        return `
+          <details class="cat-card" id="cat-${cat.id}" ${shouldOpen ? "open" : ""}>
+            <summary>
+              <span>${cat.icon} ${highlight(cat.title, currentQuery.trim())}</span>
+              <span class="cat-summary-right">
+                <span class="count-pill">${matchedItems.length}件</span>
+                <span class="toggle-icon"></span>
+              </span>
+            </summary>
+            <div class="cat-body">
+              ${itemsHtml}
+              ${cat.visual && VISUALS[cat.visual] ? VISUALS[cat.visual] : ""}
+            </div>
+          </details>
+        `;
+      }).join("");
+
+      container.innerHTML = html || `<div class="card" style="text-align:center;color:var(--muted);">一致する減額基準は見つかりませんでした。</div>`;
+      document.getElementById("matchCount").textContent = `${visibleCats} / ${DEDUCTION_DATA.length} カテゴリ表示中`;
+    }
+
+    // イベント設定
+    document.getElementById("searchInput").addEventListener("input", e => {
+      currentQuery = e.target.value;
+      renderCategories();
+    });
+
+    document.querySelectorAll("#statusFilters .chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        currentFilter = btn.dataset.filter;
+        document.querySelectorAll("#statusFilters .chip").forEach(c => c.classList.remove("active"));
+        btn.classList.add("active");
+        renderCategories();
+      });
+    });
+
+    document.getElementById("expandAllBtn").addEventListener("click", () => {
+      document.querySelectorAll("details.cat-card").forEach(d => d.open = true);
+    });
+    document.getElementById("collapseAllBtn").addEventListener("click", () => {
+      document.querySelectorAll("details.cat-card").forEach(d => d.open = false);
+    });
+
+    renderJumpList();
+    renderCategories();
+  </script>
+</body>
+</html>
