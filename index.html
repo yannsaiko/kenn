@@ -135,10 +135,10 @@
     .btn {
       display: inline-block;
       width: 100%;
-      padding: 12px 10px;
+      padding: 12px 14px;
       border: none;
       border-radius: 8px;
-      font-size: 13.5px;
+      font-size: 14px;
       font-weight: 700;
       cursor: pointer;
       text-align: center;
@@ -150,7 +150,7 @@
     .btn-danger { background: var(--danger); color: #fff; margin-top: 8px; }
     .btn-warn { background: #fff3cd; color: #7a5200; border: 1px solid #f5d07a; margin-top: 8px; }
     .btn-ai { background: #eef4ff; color: #1a56db; border: 1px solid #9ec0fa; margin-top: 8px; }
-    .row { display: flex; gap: 6px; margin-top: 8px; }
+    .row { display: flex; gap: 8px; margin-top: 8px; }
     .row .btn { flex: 1; margin-top: 0; }
     .hint { font-size: 12px; color: var(--muted); margin: 4px 0 10px; }
     .check-row {
@@ -180,16 +180,19 @@
       color: #0b6e4f;
     }
 
-    /* 高精度バーコードスキャナーUI */
+    /* ★ 高精度バーコードスキャナーUI */
     .reader-wrap {
       position: relative;
       border-radius: 10px;
       overflow: hidden;
       background: #111;
       min-height: 220px;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
     }
-    #reader { width: 100%; min-height: 220px; }
+    #reader {
+      width: 100%;
+      min-height: 220px;
+    }
     .laser-guide {
       display: none;
       position: absolute;
@@ -203,17 +206,6 @@
       z-index: 6;
     }
     .laser-guide.active { display: block; }
-    .active-cam-bar {
-      display: none;
-      font-size: 11.5px;
-      color: #0b6e4f;
-      background: var(--ok-bg);
-      border: 1px solid var(--ok-border);
-      border-radius: 7px;
-      padding: 5px 9px;
-      margin-bottom: 8px;
-      font-weight: 700;
-    }
     .scan-progress-box {
       display: none;
       background: #f1f8f5;
@@ -248,8 +240,17 @@
       margin-bottom: 6px;
     }
     .camera-tools.show { display: block; }
-    .zoom-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .zoom-row input[type="range"] { flex: 1; min-width: 100px; margin: 0; }
+    .zoom-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .zoom-row input[type="range"] {
+      flex: 1;
+      min-width: 100px;
+      margin: 0;
+    }
     .zoom-pill {
       padding: 4px 8px;
       font-size: 11.5px;
@@ -259,10 +260,23 @@
       background: #fff;
       cursor: pointer;
     }
-    .zoom-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .camera-select-row { margin-top: 8px; display: none; align-items: center; gap: 6px; }
+    .zoom-pill.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .camera-select-row {
+      margin-top: 8px;
+      display: none;
+      align-items: center;
+      gap: 6px;
+    }
     .camera-select-row.show { display: flex; }
-    .camera-select-row select { margin: 0; padding: 6px 8px; font-size: 12.5px; }
+    .camera-select-row select {
+      margin: 0;
+      padding: 6px 8px;
+      font-size: 12.5px;
+    }
 
     .scan-result {
       display: none;
@@ -298,7 +312,11 @@
       background: #f1f3f5;
       color: #444;
     }
-    .crop-mode-badge.active { background: #fff3cd; color: #8a5600; border: 1px solid #f5d07a; }
+    .crop-mode-badge.active {
+      background: #fff3cd;
+      color: #8a5600;
+      border: 1px solid #f5d07a;
+    }
     .photo-tool-btns { display: flex; gap: 5px; }
     .photo-preview-wrap {
       background: #141817;
@@ -327,7 +345,12 @@
       user-select: none;
       -webkit-user-drag: none;
     }
-    .crop-overlay { position: absolute; inset: 0; cursor: crosshair; touch-action: none; }
+    .crop-overlay {
+      position: absolute;
+      inset: 0;
+      cursor: crosshair;
+      touch-action: none;
+    }
     .crop-box {
       display: none;
       position: absolute;
@@ -345,7 +368,13 @@
         linear-gradient(to bottom, rgba(255,255,255,0.22) 1px, transparent 1px) 0 33.3% / 100% 33.4% repeat-y;
       pointer-events: none;
     }
-    .crop-handle { position: absolute; width: 26px; height: 26px; touch-action: none; z-index: 5; }
+    .crop-handle {
+      position: absolute;
+      width: 26px;
+      height: 26px;
+      touch-action: none;
+      z-index: 5;
+    }
     .crop-handle::before {
       content: "";
       position: absolute;
@@ -362,7 +391,13 @@
     .crop-handle.ne { top: -13px; right: -13px; cursor: nesw-resize; }
     .crop-handle.sw { bottom: -13px; left: -13px; cursor: nesw-resize; }
     .crop-handle.se { bottom: -13px; right: -13px; cursor: nwse-resize; }
-    .crop-guide-caption { font-size: 11.5px; color: var(--muted); margin: 6px 0 0; text-align: center; }
+
+    .crop-guide-caption {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin: 6px 0 0;
+      text-align: center;
+    }
     .crop-preview-bar {
       display: none;
       margin-top: 8px;
@@ -383,8 +418,19 @@
       background: #fff;
       flex-shrink: 0;
     }
-    .crop-preview-info { font-size: 11.5px; color: #0b6e4f; font-weight: 700; line-height: 1.4; flex: 1; }
-    .photo-action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+    .crop-preview-info {
+      font-size: 11.5px;
+      color: #0b6e4f;
+      font-weight: 700;
+      line-height: 1.4;
+      flex: 1;
+    }
+    .photo-action-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 10px;
+    }
     .photo-action-grid .btn { margin-top: 0; padding: 10px 8px; font-size: 12.5px; }
     .photo-status {
       display: none;
@@ -404,7 +450,14 @@
       padding: 11px;
       margin-top: 10px;
     }
-    .photo-qr-offscreen { position: fixed; left: -9999px; top: -9999px; width: 1px; height: 1px; overflow: hidden; }
+    .photo-qr-offscreen {
+      position: fixed;
+      left: -9999px;
+      top: -9999px;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+    }
 
     /* 相場比較リンク帯 */
     .compare-row {
@@ -526,10 +579,22 @@
       padding: 11px 12px;
       margin-bottom: 12px;
     }
-    .goal-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+    .goal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
     .goal-total { font-size: 18px; font-weight: 900; color: #0b6e4f; }
     .goal-sub { font-size: 12px; color: #2d5a4c; font-weight: 600; }
-    .progress-track { height: 8px; background: #d7ebe3; border-radius: 99px; overflow: hidden; margin-bottom: 6px; }
+    .progress-track {
+      height: 8px;
+      background: #d7ebe3;
+      border-radius: 99px;
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
     .progress-fill { height: 100%; background: var(--primary); width: 0%; transition: width 0.25s ease; }
     .goal-msg { font-size: 12px; color: #0b6e4f; font-weight: 700; }
 
@@ -544,7 +609,13 @@
       gap: 6px;
       margin-top: 6px;
     }
-    .cond-select { width: auto !important; margin: 0 !important; padding: 4px 8px !important; font-size: 12px !important; border-radius: 6px !important; }
+    .cond-select {
+      width: auto !important;
+      margin: 0 !important;
+      padding: 4px 8px !important;
+      font-size: 12px !important;
+      border-radius: 6px !important;
+    }
     .price-edit-btn {
       background: #fff8e6;
       color: #8a5600;
@@ -624,7 +695,13 @@
     .mini-search { background: var(--primary); color: #fff; }
     .mini-add { background: #e6f4ef; color: #0b6e4f; border: 1px solid var(--ok-border); }
     .mini-del { background: #f1f3f5; color: #555; }
-    .section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
     .section-head h2 { font-size: 15px; margin: 0; }
     .status-badge {
       display: inline-block;
@@ -650,7 +727,12 @@
       font-size: 13px;
       cursor: pointer;
     }
-    .checklist-item.done { background: var(--ok-bg); border-color: var(--ok-border); color: #4a635b; text-decoration: line-through; }
+    .checklist-item.done {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: #4a635b;
+      text-decoration: line-through;
+    }
     .checklist-item input { width: 18px; height: 18px; margin-top: 2px; flex-shrink: 0; }
 
     .guide-alert {
@@ -748,15 +830,12 @@
       <button class="tab-btn" data-tab="check"><span class="tab-ico">✅</span><span>発送確認</span></button>
     </div>
 
-    <!-- 1. 高精度 バーコード読込（背面カメラ確実起動＋安全切替） -->
+    <!-- 1. 高精度 バーコード読込 -->
     <div id="panel-barcode" class="card panel active">
       <div class="reader-wrap">
         <div id="reader"></div>
         <div id="laserGuide" class="laser-guide"></div>
       </div>
-
-      <!-- 使用中のカメラ表示 -->
-      <div id="activeCamBar" class="active-cam-bar"></div>
 
       <!-- 3回一致照合メーター -->
       <div id="scanProgressBox" class="scan-progress-box">
@@ -767,13 +846,12 @@
       </div>
 
       <div class="row" style="margin-top:0;">
-        <button id="startScanBtn" class="btn btn-primary" type="button">📷 背面カメラ起動</button>
-        <button id="switchCamBtn" class="btn btn-sub" type="button" style="display:none;">🔄 レンズ/前面切替</button>
-        <button id="torchBtn" class="btn btn-warn" type="button" style="display:none;">🔦 ライト</button>
+        <button id="startScanBtn" class="btn btn-primary" type="button">カメラ起動</button>
+        <button id="torchBtn" class="btn btn-warn" type="button" style="display:none;">🔦 ライトOFF</button>
         <button id="stopScanBtn" class="btn btn-danger" type="button" style="display:none;">停止</button>
       </div>
 
-      <!-- ズーム・レンズ直接選択バー -->
+      <!-- ズーム・レンズ切替ツールバー（対応端末で自動表示） -->
       <div id="cameraTools" class="camera-tools">
         <div id="zoomRow" class="zoom-row" style="display:none;">
           <span style="font-size:12px;font-weight:700;">🔍 ズーム:</span>
@@ -810,7 +888,7 @@
         読取成功時にビープ音を鳴らす
       </label>
       <p class="hint" style="margin-bottom:0;">
-        💡 レンズが合わない場合は<strong>「🔄 レンズ/前面切替」</strong>または「📷 レンズ」欄で切替できます。バーコードは赤い線に合わせ、15〜20cm離して1.5x〜2xズームが最も正確です。
+        💡 コツ：バーコードを赤い横線に水平に合わせ、スマホを<strong>15〜20cmほど離して1.5x〜2xズーム</strong>するとピントが合いやすく正確です。
       </p>
 
       <div id="scanResultBox" class="scan-result">
@@ -1067,6 +1145,16 @@
           設定するとバーコードや文字がないフィギュア・グッズの写真からも商品名を自動特定できます。
         </p>
 
+        <label for="geminiModelSelect">使用するGeminiモデル（AI写真検索）</label>
+        <select id="geminiModelSelect">
+          <option value="auto">自動（Gemini 3.0 優先・フォールバック）</option>
+          <option value="gemini-3.0-flash">gemini-3.0-flash（高速・推奨）</option>
+          <option value="gemini-3-flash-preview">gemini-3-flash-preview（プレビュー版）</option>
+          <option value="gemini-3.0-pro">gemini-3.0-pro（高精度）</option>
+          <option value="gemini-3-pro-preview">gemini-3-pro-preview（高精度プレビュー）</option>
+          <option value="gemini-2.5-flash">gemini-2.5-flash（従来版）</option>
+        </select>
+
         <label for="goalYenInput">送料無料・目標金額ライン（円）</label>
         <input id="goalYenInput" type="number" min="0" step="500" value="3000" />
         <div class="row">
@@ -1104,7 +1192,7 @@
       goalYen: "sg_kaitori_goal_v4",
       checks: "sg_kaitori_checks_v4",
       geminiKey: "sg_kaitori_gemini_key_v4",
-      cameraId: "sg_kaitori_camera_id_v4"
+      geminiModel: "sg_kaitori_gemini_model_v4"
     };
 
     const CATEGORY_NAMES = {
@@ -1179,9 +1267,7 @@
     let photoQrCode = null;
     let isScanning = false;
     let torchOn = false;
-    let availableCameras = [];
     let selectedCameraId = "";
-    let currentFacingMode = "environment";
     let audioCtx = null;
     let lastScanMap = new Map();
     let scanVoteBuffer = [];
@@ -1190,9 +1276,10 @@
     let displayedItems = [];
     let toastTimer = null;
 
-    let photoState = { sourceCanvas: null, crop: null };
-
-    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    let photoState = {
+      sourceCanvas: null,
+      crop: null
+    };
 
     function esc(str) {
       return String(str ?? "").replace(/[&<>"']/g, s => ({
@@ -1208,9 +1295,9 @@
       toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
     }
 
-    // EAN-13 / JAN-13 / ISBN-13 / EAN-8 / UPC-A チェックデジット厳格検証
+    // ★ EAN-13 / JAN-13 / ISBN-13 / EAN-8 / UPC-A チェックデジット厳格検証
     function isValidBarcodeCheckDigit(code) {
-      if (!/^[0-9]+$/.test(code)) return true;
+      if (!/^[0-9]+$/.test(code)) return true; // CODE-128英数等
       const digits = code.split("").map(Number);
       if (digits.every(d => d === 0)) return false;
 
@@ -1241,6 +1328,7 @@
         if (!isValidBarcodeCheckDigit(code)) return null;
         return code;
       }
+      // 全規格モードでも数字バーコードは必ずチェックデジット検証
       if (/^[0-9]+$/.test(code)) {
         if (code.length < 8 || code.length > 14) return null;
         if ((code.length === 13 || code.length === 12 || code.length === 8) && !isValidBarcodeCheckDigit(code)) {
@@ -1320,6 +1408,7 @@
       return (localStorage.getItem(KEYS.proxy) || DEFAULT_PROXY_URL).trim().replace(/\/+$/, "");
     }
     function getGeminiKey() { return (localStorage.getItem(KEYS.geminiKey) || "").trim(); }
+    function getGeminiModelPref() { return (localStorage.getItem(KEYS.geminiModel) || "auto").trim(); }
     function getGoalYen() { return Math.max(0, Number(localStorage.getItem(KEYS.goalYen) || 3000)); }
 
     function buildSurugayaUrl(word, category = "", page = 1) {
@@ -1626,7 +1715,7 @@
     });
 
     // =========================================
-    // ★ 背面カメラ確実起動 ＆ 安全切替バーコードスキャナー
+    // ★ 高精度 リアルタイム バーコードスキャナー
     // =========================================
     function getScannerFormats() {
       if (document.getElementById("janOnlyMode").checked) {
@@ -1655,66 +1744,20 @@
       fill.style.width = `${Math.min(100, Math.round((count / required) * 100))}%`;
     }
 
-    function getRunningCameraSettings() {
+    async function populateCameraList() {
       try {
-        if (html5QrCode && isScanning && html5QrCode.getRunningTrackSettings) {
-          return html5QrCode.getRunningTrackSettings();
-        }
-      } catch {}
-      return null;
-    }
-
-    // Html5Qrcode.getCameras() はインカメを掴むため使わず、enumerateDevices() のみ使用
-    async function refreshCameraListAndUi() {
-      try {
-        if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
-          const all = await navigator.mediaDevices.enumerateDevices();
-          availableCameras = all
-            .filter(d => d.kind === "videoinput" && d.deviceId)
-            .map((d, idx) => ({ id: d.deviceId, label: d.label || `カメラ ${idx + 1}` }));
-        }
-      } catch {
-        availableCameras = [];
-      }
-
-      const switchBtn = document.getElementById("switchCamBtn");
-      const row = document.getElementById("cameraSelectRow");
-      const sel = document.getElementById("cameraSelect");
-
-      switchBtn.style.display = isScanning ? "block" : "none";
-      switchBtn.textContent = currentFacingMode === "environment" ? "🔄 レンズ/前面切替" : "🔄 背面へ戻す";
-
-      if (availableCameras.length >= 2) {
-        const settings = getRunningCameraSettings();
-        const activeId = selectedCameraId || settings?.deviceId || "";
-        sel.innerHTML = `<option value="">自動（背面カメラ優先）</option>` + availableCameras.map(d => {
-          return `<option value="${esc(d.id)}" ${d.id === activeId ? "selected" : ""}>${esc(d.label)}</option>`;
+        const devices = await Html5Qrcode.getCameras();
+        if (!devices || devices.length <= 1) return;
+        const row = document.getElementById("cameraSelectRow");
+        const sel = document.getElementById("cameraSelect");
+        const prev = selectedCameraId;
+        sel.innerHTML = `<option value="">自動（標準背面カメラ）</option>` + devices.map((d, idx) => {
+          const label = d.label || `カメラ ${idx + 1}`;
+          return `<option value="${esc(d.id)}" ${d.id === prev ? "selected" : ""}>${esc(label)}</option>`;
         }).join("");
         row.classList.add("show");
         document.getElementById("cameraTools").classList.add("show");
-      } else {
-        row.classList.remove("show");
-      }
-
-      updateActiveCameraLabel();
-    }
-
-    function updateActiveCameraLabel() {
-      const bar = document.getElementById("activeCamBar");
-      if (!isScanning) {
-        bar.style.display = "none";
-        return;
-      }
-      const settings = getRunningCameraSettings();
-      const activeId = settings?.deviceId || selectedCameraId;
-      const matched = availableCameras.find(d => d.id === activeId);
-      const facingText = settings?.facingMode === "environment"
-        ? "背面"
-        : (settings?.facingMode === "user" ? "前面/インカメ" : (currentFacingMode === "environment" ? "背面指定" : "前面指定"));
-      const name = matched?.label ? `${matched.label} [${facingText}]` : `${facingText}カメラ`;
-      const resText = settings?.width && settings?.height ? ` (${settings.width}×${settings.height})` : "";
-      bar.textContent = `📷 使用中: ${name}${resText}`;
-      bar.style.display = "block";
+      } catch {}
     }
 
     async function applyZoomValue(val) {
@@ -1746,7 +1789,7 @@
         const caps = html5QrCode.getRunningTrackCameraCapabilities();
         if (caps && caps.torchFeature && caps.torchFeature().isSupported()) {
           torchBtn.style.display = "block";
-          torchBtn.textContent = "🔦 ライト";
+          torchBtn.textContent = "🔦 ライトOFF";
         }
         const zoomFeat = caps && caps.zoomFeature ? caps.zoomFeature() : null;
         if (zoomFeat && zoomFeat.isSupported()) {
@@ -1762,51 +1805,21 @@
           applyZoomValue(initZoom);
         }
       } catch {}
-
-      try {
-        html5QrCode.applyVideoConstraints({ advanced: [{ focusMode: "continuous" }] }).catch(() => {});
-      } catch {}
     }
 
-    // 背面カメラの deviceId を事前プローブして解放待ちを入れる（iOS/Android両対策）
-    async function probeRearCameraId() {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return "";
-      let stream = null;
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          audio: false,
-          video: { facingMode: { exact: "environment" } }
-        });
-        const track = stream.getVideoTracks()[0];
-        const settings = track ? track.getSettings() : null;
-        return settings?.deviceId || "";
-      } catch {
-        return "";
-      } finally {
-        if (stream) {
-          stream.getTracks().forEach(t => t.stop());
-          await sleep(300);
-        }
-      }
-    }
-
-    async function startScanner({ deviceId = "", facingMode = "environment" } = {}) {
+    async function startScanner() {
       initAudio();
       if (typeof Html5Qrcode === "undefined") {
         alert("読取ライブラリの読み込みに失敗しました。通信環境を確認してください。");
         return;
       }
 
-      if (isScanning) {
-        await stopScanner();
-        // スマホのカメラハードウェア解放を確実に待つ
-        await sleep(350);
-      }
+      if (isScanning) await stopScanner();
 
+      // 規格設定を確実に反映するため毎回クリーンに初期化
       if (html5QrCode) {
         try { await html5QrCode.clear(); } catch {}
       }
-
       html5QrCode = new Html5Qrcode("reader", {
         formatsToSupport: getScannerFormats(),
         useBarCodeDetectorIfSupported: true,
@@ -1819,42 +1832,28 @@
         height: Math.min(Math.floor(viewfinderHeight * 0.36), 130)
       });
 
-      const scanConfig = { fps: 15, qrbox: qrboxFn, disableFlip: true };
+      const cameraArg = selectedCameraId || { facingMode: "environment" };
+      const highResConfig = {
+        fps: 15,
+        qrbox: qrboxFn,
+        disableFlip: true,
+        videoConstraints: selectedCameraId
+          ? { deviceId: { exact: selectedCameraId }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+          : { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+      };
 
-      // 起動候補の組み立て（インカメへの勝手なフォールバックを防ぐ）
-      const candidates = [];
-      if (deviceId) {
-        candidates.push(deviceId);
-      } else if (facingMode === "environment") {
-        candidates.push({ facingMode: { exact: "environment" } });
-        const probedRearId = await probeRearCameraId();
-        if (probedRearId) candidates.push(probedRearId);
-        candidates.push({ facingMode: "environment" });
-      } else {
-        candidates.push({ facingMode: { exact: "user" } });
-        candidates.push({ facingMode: "user" });
-      }
-
-      let started = false;
-      let lastErr = null;
-      for (const arg of candidates) {
+      try {
+        await html5QrCode.start(cameraArg, highResConfig, onScanSuccess);
+      } catch {
+        // 高解像度指定に非対応な端末向けフォールバック
         try {
-          await html5QrCode.start(arg, scanConfig, onScanSuccess);
-          started = true;
-          break;
+          await html5QrCode.start(cameraArg, { fps: 12, qrbox: qrboxFn, disableFlip: true }, onScanSuccess);
         } catch (err) {
-          lastErr = err;
-          await sleep(200);
+          alert("カメラを起動できませんでした。HTTPS（GitHub Pages）で開いているか、カメラ権限を確認してください。\n" + err);
+          return;
         }
       }
 
-      if (!started) {
-        alert("カメラを起動できませんでした。HTTPS環境とカメラ権限を確認してください。\n" + lastErr);
-        return;
-      }
-
-      currentFacingMode = facingMode;
-      selectedCameraId = deviceId;
       isScanning = true;
       torchOn = false;
       scanVoteBuffer = [];
@@ -1863,26 +1862,7 @@
       document.getElementById("startScanBtn").style.display = "none";
       document.getElementById("stopScanBtn").style.display = "block";
       setupCameraHardwareControls();
-      await refreshCameraListAndUi();
-    }
-
-    async function switchToNextCamera() {
-      const frontRe = /(front|user|前面|内向き|selfie|facetime|truedepth|インカメラ)/i;
-      const rearList = availableCameras.filter(d => !frontRe.test(d.label));
-
-      if (currentFacingMode === "environment" && rearList.length >= 2) {
-        const settings = getRunningCameraSettings();
-        const curId = settings?.deviceId || selectedCameraId;
-        const idx = rearList.findIndex(d => d.id === curId);
-        const nextCam = rearList[(idx + 1) % rearList.length];
-        showToast(`背面レンズ切替: ${nextCam.label}`);
-        await startScanner({ deviceId: nextCam.id, facingMode: "environment" });
-        return;
-      }
-
-      const nextFacing = currentFacingMode === "environment" ? "user" : "environment";
-      showToast(nextFacing === "environment" ? "背面カメラへ切替中..." : "前面カメラへ切替中...");
-      await startScanner({ deviceId: "", facingMode: nextFacing });
+      populateCameraList();
     }
 
     async function stopScanner() {
@@ -1894,11 +1874,9 @@
       scanVoteBuffer = [];
       clearTimeout(scanVoteClearTimer);
       updateScanVoteUi(null);
-      document.getElementById("activeCamBar").style.display = "none";
       document.getElementById("laserGuide").classList.remove("active");
       document.getElementById("startScanBtn").style.display = "block";
       document.getElementById("stopScanBtn").style.display = "none";
-      document.getElementById("switchCamBtn").style.display = "none";
       document.getElementById("torchBtn").style.display = "none";
     }
 
@@ -1912,6 +1890,7 @@
       const prevConfirmed = lastScanMap.get(code) || 0;
       if (now - prevConfirmed < 4000) return;
 
+      // 連続一致（クオラム投票）で単発の誤読を完全ブロック
       const requiredVotes = document.getElementById("strictVoteCheck").checked ? 3 : 2;
       scanVoteBuffer = scanVoteBuffer.filter(v => now - v.ts <= 1800);
       scanVoteBuffer.push({ code, ts: now });
@@ -1927,6 +1906,7 @@
 
       if (matchCount < requiredVotes) return;
 
+      // 確定
       scanVoteBuffer = [];
       updateScanVoteUi(null);
       lastScanMap.set(code, now);
@@ -1949,15 +1929,13 @@
       }
     }
 
-    document.getElementById("switchCamBtn").addEventListener("click", switchToNextCamera);
-
     document.getElementById("torchBtn").addEventListener("click", async () => {
       try {
         const caps = html5QrCode.getRunningTrackCameraCapabilities();
         const torch = caps.torchFeature();
         torchOn = !torchOn;
         await torch.apply(torchOn);
-        document.getElementById("torchBtn").textContent = torchOn ? "🔦 ON" : "🔦 ライト";
+        document.getElementById("torchBtn").textContent = torchOn ? "🔦 ライトON" : "🔦 ライトOFF";
       } catch {
         showToast("この端末ではライト制御に対応していません");
       }
@@ -1968,21 +1946,14 @@
       btn.addEventListener("click", () => applyZoomValue(btn.dataset.zoom));
     });
     document.getElementById("cameraSelect").addEventListener("change", async e => {
-      const id = e.target.value;
-      if (isScanning) {
-        await startScanner({ deviceId: id, facingMode: "environment" });
-      }
+      selectedCameraId = e.target.value;
+      if (isScanning) await startScanner();
     });
     document.getElementById("janOnlyMode").addEventListener("change", async () => {
-      if (isScanning) await startScanner({ deviceId: selectedCameraId, facingMode: currentFacingMode });
+      if (isScanning) await startScanner();
     });
 
-    document.getElementById("startScanBtn").addEventListener("click", () => {
-      lastScanMap.clear();
-      selectedCameraId = "";
-      localStorage.removeItem(KEYS.cameraId);
-      startScanner({ deviceId: "", facingMode: "environment" });
-    });
+    document.getElementById("startScanBtn").addEventListener("click", () => { lastScanMap.clear(); startScanner(); });
     document.getElementById("stopScanBtn").addEventListener("click", stopScanner);
     document.getElementById("scanSearchBtn").addEventListener("click", () => {
       runLiveSearch(document.getElementById("scannedCode").textContent, "バーコード");
@@ -2297,6 +2268,7 @@
       box.style.display = "block";
     }
 
+    // ★ 写真バーコード読取（通常→高コントラスト→90度回転の3段階リトライ＋チェックデジット検証）
     async function tryDecodeFileOnce(file, janOnly, ignore192) {
       if ("BarcodeDetector" in window) {
         try {
@@ -2485,11 +2457,23 @@
         '形式: {"productName":"正式な商品名または読み取った名称","jan":"読み取れたJAN/ISBN数字のみ(不明なら空)","kataban":"読み取れた型番(不明なら空)","keywords":["駿河屋でヒットしやすい短い検索語1","検索語2","検索語3"],"category":""} ' +
         'categoryは次のIDから最も近いものを1つ選択(不明なら空文字): 3=映像ソフト, 4=音楽ソフト, 5=おもちゃ・ホビー, 10=グッズ・ファッション, 2=ゲーム, 6=パソコン・スマホ, 8=家電・カメラ・AV機器, 7=書籍・コミック, 11=同人';
 
-      const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
+      const prefModel = getGeminiModelPref();
+      const defaultModels = [
+        "gemini-3.0-flash",
+        "gemini-3-flash-preview",
+        "gemini-3.0-pro",
+        "gemini-3-pro-preview",
+        "gemini-2.5-flash"
+      ];
+      const models = prefModel === "auto"
+        ? defaultModels
+        : [prefModel, ...defaultModels.filter(m => m !== prefModel)];
+
       let lastError = "APIエラー";
 
       for (const model of models) {
         try {
+          setPhotoStatus(`✨ ${scopeLabel}をAIで解析中（${esc(model)}）...`, true);
           const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
           const res = await fetchWithTimeout(url, {
             method: "POST",
@@ -2503,7 +2487,7 @@
               }],
               generationConfig: { temperature: 0.1, responseMimeType: "application/json" }
             })
-          }, 25000);
+          }, 35000);
 
           if (!res.ok) {
             const errBody = await res.text().catch(() => "");
@@ -2512,7 +2496,9 @@
           }
 
           const data = await res.json();
-          const rawOut = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+          const parts = data?.candidates?.[0]?.content?.parts || [];
+          const textPart = parts.find(p => !p.thought && typeof p.text === "string") || parts[0];
+          const rawOut = textPart?.text || "";
           const cleanedJson = rawOut.replace(/^```(?:json)?\s*|\s*```$/g, "").trim();
           const parsed = JSON.parse(cleanedJson);
 
@@ -2546,7 +2532,7 @@
           }
 
           const catNote = catId ? `（推定：${CATEGORY_NAMES[catId]}）` : "";
-          setPhotoStatus(`✨ ${scopeLabel}のAI特定完了：<strong>${esc(parsed.productName || candidates[0].query)}</strong> ${esc(catNote)}`);
+          setPhotoStatus(`✨ ${scopeLabel}のAI特定完了 [${esc(model)}]：<strong>${esc(parsed.productName || candidates[0].query)}</strong> ${esc(catNote)}`);
           showPhotoCandidates(candidates, candidates[0].query, catId);
 
           if (autoSearch) {
@@ -2916,6 +2902,7 @@
         history: getHistory(),
         checks: getChecks(),
         proxy: getProxyUrl(),
+        geminiModel: getGeminiModelPref(),
         goalYen: getGoalYen()
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
@@ -2943,6 +2930,7 @@
         if (Array.isArray(data.history)) localStorage.setItem(KEYS.history, JSON.stringify(data.history));
         if (data.checks && typeof data.checks === "object") localStorage.setItem(KEYS.checks, JSON.stringify(data.checks));
         if (typeof data.proxy === "string") localStorage.setItem(KEYS.proxy, data.proxy);
+        if (typeof data.geminiModel === "string") localStorage.setItem(KEYS.geminiModel, data.geminiModel);
         if (data.goalYen !== undefined) localStorage.setItem(KEYS.goalYen, String(data.goalYen));
         syncSettingsUi(); renderCart(); renderManualList(); renderHistory(); renderChecklist();
         showToast("バックアップを復元しました");
@@ -3101,24 +3089,28 @@
       showToast("履歴を消去しました");
     });
 
-    // 詳細設定（プロキシ・AIキー・目標額）
+    // 詳細設定（プロキシ・AIキー・モデル・目標額）
     function syncSettingsUi() {
       const url = getProxyUrl();
       const key = getGeminiKey();
+      const model = getGeminiModelPref();
       document.getElementById("proxyUrlInput").value = url;
       document.getElementById("geminiKeyInput").value = key;
+      document.getElementById("geminiModelSelect").value = model;
       document.getElementById("goalYenInput").value = getGoalYen();
       const badges = [url ? "専用プロキシ" : "自動中継"];
-      if (key) badges.push("AI写真ON");
+      if (key) badges.push(model === "auto" ? "AI:3.0優先" : `AI:${model}`);
       document.getElementById("proxyStatusBadge").textContent = badges.join(" / ");
     }
     document.getElementById("saveSettingsBtn").addEventListener("click", () => {
       const url = document.getElementById("proxyUrlInput").value.trim().replace(/\/+$/, "");
       if (url && !url.startsWith("http")) return alert("プロキシURLは https:// から始まる形式で入力してください。");
       const key = document.getElementById("geminiKeyInput").value.trim();
+      const model = document.getElementById("geminiModelSelect").value || "auto";
       const goal = Math.max(0, parseInt(document.getElementById("goalYenInput").value || "3000", 10));
       localStorage.setItem(KEYS.proxy, url);
       localStorage.setItem(KEYS.geminiKey, key);
+      localStorage.setItem(KEYS.geminiModel, model);
       localStorage.setItem(KEYS.goalYen, String(goal));
       syncSettingsUi();
       renderCart();
