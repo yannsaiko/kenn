@@ -180,15 +180,104 @@
       color: #0b6e4f;
     }
 
-    /* スキャナー */
-    #reader {
-      width: 100%;
+    /* ★ 高精度バーコードスキャナーUI */
+    .reader-wrap {
+      position: relative;
       border-radius: 10px;
       overflow: hidden;
       background: #111;
       min-height: 220px;
       margin-bottom: 10px;
     }
+    #reader {
+      width: 100%;
+      min-height: 220px;
+    }
+    .laser-guide {
+      display: none;
+      position: absolute;
+      left: 8%;
+      right: 8%;
+      top: 50%;
+      height: 2px;
+      background: rgba(255, 59, 48, 0.9);
+      box-shadow: 0 0 8px rgba(255, 59, 48, 0.9);
+      pointer-events: none;
+      z-index: 6;
+    }
+    .laser-guide.active { display: block; }
+    .scan-progress-box {
+      display: none;
+      background: #f1f8f5;
+      border: 1px solid var(--ok-border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #0b6e4f;
+    }
+    .scan-progress-track {
+      height: 6px;
+      background: #d7ebe3;
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 5px;
+    }
+    .scan-progress-fill {
+      height: 100%;
+      background: var(--primary);
+      width: 0%;
+      transition: width 0.15s ease;
+    }
+    .camera-tools {
+      display: none;
+      background: #f8f9fa;
+      border: 1px solid #e6e9ec;
+      border-radius: 9px;
+      padding: 9px 10px;
+      margin-top: 8px;
+      margin-bottom: 6px;
+    }
+    .camera-tools.show { display: block; }
+    .zoom-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .zoom-row input[type="range"] {
+      flex: 1;
+      min-width: 100px;
+      margin: 0;
+    }
+    .zoom-pill {
+      padding: 4px 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+    }
+    .zoom-pill.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .camera-select-row {
+      margin-top: 8px;
+      display: none;
+      align-items: center;
+      gap: 6px;
+    }
+    .camera-select-row.show { display: flex; }
+    .camera-select-row select {
+      margin: 0;
+      padding: 6px 8px;
+      font-size: 12.5px;
+    }
+
     .scan-result {
       display: none;
       background: var(--ok-bg);
@@ -741,28 +830,69 @@
       <button class="tab-btn" data-tab="check"><span class="tab-ico">✅</span><span>発送確認</span></button>
     </div>
 
-    <!-- 1. リアルタイム バーコード読込 -->
+    <!-- 1. 高精度 バーコード読込 -->
     <div id="panel-barcode" class="card panel active">
-      <div id="reader"></div>
-      <div class="row">
+      <div class="reader-wrap">
+        <div id="reader"></div>
+        <div id="laserGuide" class="laser-guide"></div>
+      </div>
+
+      <!-- 3回一致照合メーター -->
+      <div id="scanProgressBox" class="scan-progress-box">
+        <div id="scanProgressText">読取照合中...</div>
+        <div class="scan-progress-track">
+          <div id="scanProgressFill" class="scan-progress-fill"></div>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:0;">
         <button id="startScanBtn" class="btn btn-primary" type="button">カメラ起動</button>
         <button id="torchBtn" class="btn btn-warn" type="button" style="display:none;">🔦 ライトOFF</button>
         <button id="stopScanBtn" class="btn btn-danger" type="button" style="display:none;">停止</button>
       </div>
+
+      <!-- ズーム・レンズ切替ツールバー（対応端末で自動表示） -->
+      <div id="cameraTools" class="camera-tools">
+        <div id="zoomRow" class="zoom-row" style="display:none;">
+          <span style="font-size:12px;font-weight:700;">🔍 ズーム:</span>
+          <input id="zoomSlider" type="range" min="1" max="3" step="0.1" value="1" />
+          <span id="zoomValText" style="font-size:12px;font-weight:700;min-width:34px;">1.0x</span>
+          <button type="button" class="zoom-pill" data-zoom="1">1x</button>
+          <button type="button" class="zoom-pill" data-zoom="1.5">1.5x</button>
+          <button type="button" class="zoom-pill" data-zoom="2">2x</button>
+        </div>
+        <div id="cameraSelectRow" class="camera-select-row">
+          <span style="font-size:12px;font-weight:700;white-space:nowrap;">📷 レンズ:</span>
+          <select id="cameraSelect"></select>
+        </div>
+      </div>
+
       <label class="check-row">
-        <input type="checkbox" id="continuousScan" />
-        連続スキャン（カメラを止めずに次々価格取得）
+        <input type="checkbox" id="janOnlyMode" checked />
+        JAN / ISBN（13桁）に限定して誤読を防ぐ（推奨）
+      </label>
+      <label class="check-row">
+        <input type="checkbox" id="strictVoteCheck" checked />
+        高精度モード（3回連続一致＋チェックデジット検証）
       </label>
       <label class="check-row">
         <input type="checkbox" id="ignoreBook192" checked />
         本の2段目バーコード（192始まり）を無視する
       </label>
       <label class="check-row">
+        <input type="checkbox" id="continuousScan" />
+        連続スキャン（カメラを止めずに次々価格取得）
+      </label>
+      <label class="check-row">
         <input type="checkbox" id="soundEnabled" checked />
         読取成功時にビープ音を鳴らす
       </label>
+      <p class="hint" style="margin-bottom:0;">
+        💡 コツ：バーコードを赤い横線に水平に合わせ、スマホを<strong>15〜20cmほど離して1.5x〜2xズーム</strong>するとピントが合いやすく正確です。
+      </p>
+
       <div id="scanResultBox" class="scan-result">
-        <div class="list-meta">最後に読み取ったコード（JAN / ISBN）</div>
+        <div class="list-meta">確定したバーコード（検証済み）</div>
         <div id="scannedCode" class="scan-code"></div>
         <div class="row">
           <button id="scanSearchBtn" class="btn btn-primary" type="button">価格を再取得</button>
@@ -786,7 +916,7 @@
         撮影直後に自動で全体解析する（切り抜いてから解析したい場合はOFF）
       </label>
       <p class="hint">
-        撮影した写真の<strong>型番・文字・バーコード部分だけを指でドラッグして囲む</strong>と、切り抜き範囲だけで高精度に OCR / AI 特定できます。
+        撮影した写真の<strong>型番・文字・バーコード部分だけを指でドラッグして囲む</strong>と、切り抜き範囲だけで高精度に OCR / AI / バーコード読取できます。
       </p>
 
       <div id="photoWorkspace" class="photo-workspace">
@@ -812,7 +942,7 @@
             </div>
           </div>
         </div>
-        <p class="crop-guide-caption">👆 文字・型番を指でなぞって囲む（枠内ドラッグで移動／四隅で調整）</p>
+        <p class="crop-guide-caption">👆 文字・型番・バーコードを指でなぞって囲む（枠内ドラッグで移動／四隅で調整）</p>
 
         <div id="cropPreviewBar" class="crop-preview-bar">
           <img id="cropPreviewThumb" class="crop-preview-thumb" alt="切り抜きプレビュー" />
@@ -1042,8 +1172,6 @@
   <script>
     const SURUGAYA_ORIGIN = "https://www.suruga-ya.jp";
     const SURUGAYA_SEARCH_BASE = SURUGAYA_ORIGIN + "/kaitori/search_buy";
-
-    // Cloudflare Workers 専用プロキシURL（初期値として埋め込み済み）
     const DEFAULT_PROXY_URL = "https://late-thunder-8716.hahahaha19960805.workers.dev";
 
     const KEYS = {
@@ -1128,8 +1256,11 @@
     let photoQrCode = null;
     let isScanning = false;
     let torchOn = false;
+    let selectedCameraId = "";
     let audioCtx = null;
     let lastScanMap = new Map();
+    let scanVoteBuffer = [];
+    let scanVoteClearTimer = null;
     let currentSearch = { word: "", category: "", page: 1, typeLabel: "" };
     let displayedItems = [];
     let toastTimer = null;
@@ -1151,6 +1282,51 @@
       el.classList.add("show");
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    // ★ EAN-13 / JAN-13 / ISBN-13 / EAN-8 / UPC-A チェックデジット厳格検証
+    function isValidBarcodeCheckDigit(code) {
+      if (!/^[0-9]+$/.test(code)) return true; // CODE-128英数等
+      const digits = code.split("").map(Number);
+      if (digits.every(d => d === 0)) return false;
+
+      if (digits.length === 13) {
+        let sum = 0;
+        for (let i = 0; i < 12; i++) sum += digits[i] * (i % 2 === 0 ? 1 : 3);
+        return ((10 - (sum % 10)) % 10) === digits[12];
+      }
+      if (digits.length === 8) {
+        let sum = 0;
+        for (let i = 0; i < 7; i++) sum += digits[i] * (i % 2 === 0 ? 3 : 1);
+        return ((10 - (sum % 10)) % 10) === digits[7];
+      }
+      if (digits.length === 12) {
+        let sum = 0;
+        for (let i = 0; i < 11; i++) sum += digits[i] * (i % 2 === 0 ? 3 : 1);
+        return ((10 - (sum % 10)) % 10) === digits[11];
+      }
+      return true;
+    }
+
+    function validateScannedCode(raw, { janOnly = false, ignore192 = true } = {}) {
+      const code = String(raw || "").trim();
+      if (!code) return null;
+      if (ignore192 && code.startsWith("192")) return null;
+      if (janOnly) {
+        if (!/^[0-9]{13}$/.test(code)) return null;
+        if (!isValidBarcodeCheckDigit(code)) return null;
+        return code;
+      }
+      // 全規格モードでも数字バーコードは必ずチェックデジット検証
+      if (/^[0-9]+$/.test(code)) {
+        if (code.length < 8 || code.length > 14) return null;
+        if ((code.length === 13 || code.length === 12 || code.length === 8) && !isValidBarcodeCheckDigit(code)) {
+          return null;
+        }
+      } else if (code.length < 4) {
+        return null;
+      }
+      return code;
     }
 
     function cleanTitleForCompare(title) {
@@ -1527,6 +1703,256 @@
     });
 
     // =========================================
+    // ★ 高精度 リアルタイム バーコードスキャナー
+    // =========================================
+    function getScannerFormats() {
+      if (document.getElementById("janOnlyMode").checked) {
+        return [Html5QrcodeSupportedFormats.EAN_13];
+      }
+      return [
+        Html5QrcodeSupportedFormats.EAN_13,
+        Html5QrcodeSupportedFormats.EAN_8,
+        Html5QrcodeSupportedFormats.UPC_A,
+        Html5QrcodeSupportedFormats.UPC_E,
+        Html5QrcodeSupportedFormats.CODE_128
+      ];
+    }
+
+    function updateScanVoteUi(code, count, required) {
+      const box = document.getElementById("scanProgressBox");
+      const text = document.getElementById("scanProgressText");
+      const fill = document.getElementById("scanProgressFill");
+      if (!code) {
+        box.style.display = "none";
+        fill.style.width = "0%";
+        return;
+      }
+      box.style.display = "block";
+      text.textContent = `読取照合中: ${code}（${count} / ${required} 回一致）`;
+      fill.style.width = `${Math.min(100, Math.round((count / required) * 100))}%`;
+    }
+
+    async function populateCameraList() {
+      try {
+        const devices = await Html5Qrcode.getCameras();
+        if (!devices || devices.length <= 1) return;
+        const row = document.getElementById("cameraSelectRow");
+        const sel = document.getElementById("cameraSelect");
+        const prev = selectedCameraId;
+        sel.innerHTML = `<option value="">自動（標準背面カメラ）</option>` + devices.map((d, idx) => {
+          const label = d.label || `カメラ ${idx + 1}`;
+          return `<option value="${esc(d.id)}" ${d.id === prev ? "selected" : ""}>${esc(label)}</option>`;
+        }).join("");
+        row.classList.add("show");
+        document.getElementById("cameraTools").classList.add("show");
+      } catch {}
+    }
+
+    async function applyZoomValue(val) {
+      if (!html5QrCode || !isScanning) return;
+      try {
+        const caps = html5QrCode.getRunningTrackCameraCapabilities();
+        const zoomFeat = caps && caps.zoomFeature ? caps.zoomFeature() : null;
+        if (!zoomFeat || !zoomFeat.isSupported()) return;
+        const min = zoomFeat.min();
+        const max = zoomFeat.max();
+        const clamped = Math.max(min, Math.min(max, Number(val)));
+        await zoomFeat.apply(clamped);
+        document.getElementById("zoomSlider").value = String(clamped);
+        document.getElementById("zoomValText").textContent = `${clamped.toFixed(1)}x`;
+        document.querySelectorAll(".zoom-pill").forEach(btn => {
+          btn.classList.toggle("active", Math.abs(Number(btn.dataset.zoom) - clamped) < 0.15);
+        });
+      } catch {}
+    }
+
+    function setupCameraHardwareControls() {
+      const torchBtn = document.getElementById("torchBtn");
+      const zoomRow = document.getElementById("zoomRow");
+      const toolsBox = document.getElementById("cameraTools");
+      torchBtn.style.display = "none";
+      zoomRow.style.display = "none";
+
+      try {
+        const caps = html5QrCode.getRunningTrackCameraCapabilities();
+        if (caps && caps.torchFeature && caps.torchFeature().isSupported()) {
+          torchBtn.style.display = "block";
+          torchBtn.textContent = "🔦 ライトOFF";
+        }
+        const zoomFeat = caps && caps.zoomFeature ? caps.zoomFeature() : null;
+        if (zoomFeat && zoomFeat.isSupported()) {
+          const min = zoomFeat.min();
+          const max = Math.min(4, zoomFeat.max());
+          const slider = document.getElementById("zoomSlider");
+          slider.min = String(min);
+          slider.max = String(max);
+          slider.step = String(zoomFeat.step() || 0.1);
+          const initZoom = max >= 1.5 && min <= 1.5 ? 1.5 : min;
+          zoomRow.style.display = "flex";
+          toolsBox.classList.add("show");
+          applyZoomValue(initZoom);
+        }
+      } catch {}
+    }
+
+    async function startScanner() {
+      initAudio();
+      if (typeof Html5Qrcode === "undefined") {
+        alert("読取ライブラリの読み込みに失敗しました。通信環境を確認してください。");
+        return;
+      }
+
+      if (isScanning) await stopScanner();
+
+      // 規格設定を確実に反映するため毎回クリーンに初期化
+      if (html5QrCode) {
+        try { await html5QrCode.clear(); } catch {}
+      }
+      html5QrCode = new Html5Qrcode("reader", {
+        formatsToSupport: getScannerFormats(),
+        useBarCodeDetectorIfSupported: true,
+        experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+        verbose: false
+      });
+
+      const qrboxFn = (viewfinderWidth, viewfinderHeight) => ({
+        width: Math.min(Math.floor(viewfinderWidth * 0.88), 340),
+        height: Math.min(Math.floor(viewfinderHeight * 0.36), 130)
+      });
+
+      const cameraArg = selectedCameraId || { facingMode: "environment" };
+      const highResConfig = {
+        fps: 15,
+        qrbox: qrboxFn,
+        disableFlip: true,
+        videoConstraints: selectedCameraId
+          ? { deviceId: { exact: selectedCameraId }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+          : { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+      };
+
+      try {
+        await html5QrCode.start(cameraArg, highResConfig, onScanSuccess);
+      } catch {
+        // 高解像度指定に非対応な端末向けフォールバック
+        try {
+          await html5QrCode.start(cameraArg, { fps: 12, qrbox: qrboxFn, disableFlip: true }, onScanSuccess);
+        } catch (err) {
+          alert("カメラを起動できませんでした。HTTPS（GitHub Pages）で開いているか、カメラ権限を確認してください。\n" + err);
+          return;
+        }
+      }
+
+      isScanning = true;
+      torchOn = false;
+      scanVoteBuffer = [];
+      updateScanVoteUi(null);
+      document.getElementById("laserGuide").classList.add("active");
+      document.getElementById("startScanBtn").style.display = "none";
+      document.getElementById("stopScanBtn").style.display = "block";
+      setupCameraHardwareControls();
+      populateCameraList();
+    }
+
+    async function stopScanner() {
+      if (html5QrCode && isScanning) {
+        try { await html5QrCode.stop(); } catch {}
+      }
+      isScanning = false;
+      torchOn = false;
+      scanVoteBuffer = [];
+      clearTimeout(scanVoteClearTimer);
+      updateScanVoteUi(null);
+      document.getElementById("laserGuide").classList.remove("active");
+      document.getElementById("startScanBtn").style.display = "block";
+      document.getElementById("stopScanBtn").style.display = "none";
+      document.getElementById("torchBtn").style.display = "none";
+    }
+
+    function onScanSuccess(decodedText) {
+      const janOnly = document.getElementById("janOnlyMode").checked;
+      const ignore192 = document.getElementById("ignoreBook192").checked;
+      const code = validateScannedCode(decodedText, { janOnly, ignore192 });
+      if (!code) return;
+
+      const now = Date.now();
+      const prevConfirmed = lastScanMap.get(code) || 0;
+      if (now - prevConfirmed < 4000) return;
+
+      // 連続一致（クオラム投票）で単発の誤読を完全ブロック
+      const requiredVotes = document.getElementById("strictVoteCheck").checked ? 3 : 2;
+      scanVoteBuffer = scanVoteBuffer.filter(v => now - v.ts <= 1800);
+      scanVoteBuffer.push({ code, ts: now });
+
+      const matchCount = scanVoteBuffer.filter(v => v.code === code).length;
+      updateScanVoteUi(code, matchCount, requiredVotes);
+
+      clearTimeout(scanVoteClearTimer);
+      scanVoteClearTimer = setTimeout(() => {
+        scanVoteBuffer = [];
+        updateScanVoteUi(null);
+      }, 1900);
+
+      if (matchCount < requiredVotes) return;
+
+      // 確定
+      scanVoteBuffer = [];
+      updateScanVoteUi(null);
+      lastScanMap.set(code, now);
+
+      playBeep();
+      if (navigator.vibrate) navigator.vibrate(70);
+
+      document.getElementById("scannedCode").textContent = code;
+      document.getElementById("scanCompareRow").innerHTML = renderCompareRowHtml({ jan: code, title: code })
+        .replace(/^<div class="compare-row">|<\/div>$/g, "");
+      document.getElementById("scanResultBox").style.display = "block";
+
+      const isContinuous = document.getElementById("continuousScan").checked;
+      if (!isContinuous) {
+        stopScanner();
+        runLiveSearch(code, "バーコード");
+      } else {
+        showToast(`確定読取: ${code}`);
+        runLiveSearch(code, "バーコード", { silentScroll: true });
+      }
+    }
+
+    document.getElementById("torchBtn").addEventListener("click", async () => {
+      try {
+        const caps = html5QrCode.getRunningTrackCameraCapabilities();
+        const torch = caps.torchFeature();
+        torchOn = !torchOn;
+        await torch.apply(torchOn);
+        document.getElementById("torchBtn").textContent = torchOn ? "🔦 ライトON" : "🔦 ライトOFF";
+      } catch {
+        showToast("この端末ではライト制御に対応していません");
+      }
+    });
+
+    document.getElementById("zoomSlider").addEventListener("input", e => applyZoomValue(e.target.value));
+    document.querySelectorAll(".zoom-pill").forEach(btn => {
+      btn.addEventListener("click", () => applyZoomValue(btn.dataset.zoom));
+    });
+    document.getElementById("cameraSelect").addEventListener("change", async e => {
+      selectedCameraId = e.target.value;
+      if (isScanning) await startScanner();
+    });
+    document.getElementById("janOnlyMode").addEventListener("change", async () => {
+      if (isScanning) await startScanner();
+    });
+
+    document.getElementById("startScanBtn").addEventListener("click", () => { lastScanMap.clear(); startScanner(); });
+    document.getElementById("stopScanBtn").addEventListener("click", stopScanner);
+    document.getElementById("scanSearchBtn").addEventListener("click", () => {
+      runLiveSearch(document.getElementById("scannedCode").textContent, "バーコード");
+    });
+    document.getElementById("scanCopyBtn").addEventListener("click", async () => {
+      const code = document.getElementById("scannedCode").textContent;
+      await navigator.clipboard.writeText(code);
+      showToast("コードをコピーしました");
+    });
+
+    // =========================================
     // 写真検索 ＆ 指ドラッグ切り抜き（トリミング）
     // =========================================
     function setPhotoStatus(htmlText, isLoading = false) {
@@ -1567,7 +1993,7 @@
       });
     }
 
-    function buildWorkingImage({ forOcr = false, maxDim = 1400 } = {}) {
+    function buildWorkingImage({ forOcr = false, forBarcode = false, rotate90 = false, maxDim = 1400 } = {}) {
       return new Promise((resolve, reject) => {
         const src = photoState.sourceCanvas;
         if (!src) return reject(new Error("写真が読み込まれていません"));
@@ -1581,8 +2007,8 @@
         let outW = sw;
         let outH = sh;
 
-        if (forOcr && c && Math.max(outW, outH) < 900) {
-          const up = Math.min(2.6, 900 / Math.max(outW, outH));
+        if ((forOcr || forBarcode) && c && Math.max(outW, outH) < 960) {
+          const up = Math.min(2.6, 960 / Math.max(outW, outH));
           outW = Math.round(outW * up);
           outH = Math.round(outH * up);
         } else if (Math.max(outW, outH) > maxDim) {
@@ -1591,20 +2017,33 @@
           outH = Math.round(outH * down);
         }
 
-        const pad = forOcr && c ? 18 : 0;
+        const pad = (forOcr && c) || forBarcode ? 24 : 0;
+        const canvasW = (rotate90 ? outH : outW) + pad * 2;
+        const canvasH = (rotate90 ? outW : outH) + pad * 2;
         const out = document.createElement("canvas");
-        out.width = outW + pad * 2;
-        out.height = outH + pad * 2;
+        out.width = canvasW;
+        out.height = canvasH;
         const ctx = out.getContext("2d");
 
         if (pad > 0) {
           ctx.fillStyle = "#ffffff";
           ctx.fillRect(0, 0, out.width, out.height);
         }
-        if (forOcr) {
+        if (forBarcode) {
+          ctx.filter = "grayscale(1) contrast(1.45)";
+        } else if (forOcr) {
           ctx.filter = "contrast(1.18) saturate(0.2)";
         }
-        ctx.drawImage(src, sx, sy, sw, sh, pad, pad, outW, outH);
+
+        ctx.save();
+        if (rotate90) {
+          ctx.translate(canvasW / 2, canvasH / 2);
+          ctx.rotate(Math.PI / 2);
+          ctx.drawImage(src, sx, sy, sw, sh, -outW / 2, -outH / 2, outW, outH);
+        } else {
+          ctx.drawImage(src, sx, sy, sw, sh, pad, pad, outW, outH);
+        }
+        ctx.restore();
 
         const dataUrl = out.toDataURL("image/jpeg", 0.92);
         const base64 = dataUrl.split(",")[1] || "";
@@ -1664,7 +2103,7 @@
         tmp.getContext("2d").drawImage(src, sx, sy, sw, sh, 0, 0, tmp.width, tmp.height);
         document.getElementById("cropPreviewThumb").src = tmp.toDataURL("image/jpeg", 0.85);
         document.getElementById("cropPreviewInfo").innerHTML =
-          `✂ 切抜サイズ：${sw} × ${sh}px<br>この範囲だけを OCR / AI で解析します`;
+          `✂ 切抜サイズ：${sw} × ${sh}px<br>この範囲だけを OCR / AI / バーコード解析します`;
         previewBar.classList.add("show");
       }
     }
@@ -1817,30 +2256,61 @@
       box.style.display = "block";
     }
 
-    async function detectBarcodeFromPhoto() {
-      if (!photoState.sourceCanvas) return null;
-      const working = await buildWorkingImage({ forOcr: false, maxDim: 1600 });
-
-      if (typeof Html5Qrcode !== "undefined") {
-        if (!photoQrCode) photoQrCode = new Html5Qrcode("photoQrTemp");
-        try {
-          const decoded = await photoQrCode.scanFile(working.file, false);
-          if (decoded && decoded.trim()) return decoded.trim();
-        } catch {}
-      }
-
+    // ★ 写真バーコード読取（通常→高コントラスト→90度回転の3段階リトライ＋チェックデジット検証）
+    async function tryDecodeFileOnce(file, janOnly, ignore192) {
       if ("BarcodeDetector" in window) {
         try {
           const detector = new window.BarcodeDetector({
-            formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128"]
+            formats: janOnly ? ["ean_13"] : ["ean_13", "ean_8", "upc_a", "upc_e", "code_128"]
           });
-          const bmp = await createImageBitmap(working.file);
+          const bmp = await createImageBitmap(file);
           const codes = await detector.detect(bmp);
-          if (codes && codes.length) {
-            const non192 = codes.find(c => c.rawValue && !c.rawValue.startsWith("192"));
-            const best = non192 || codes[0];
-            if (best && best.rawValue) return best.rawValue.trim();
+          for (const c of codes || []) {
+            const valid = validateScannedCode(c.rawValue, { janOnly, ignore192 });
+            if (valid) return valid;
           }
+        } catch {}
+      }
+
+      if (typeof Html5Qrcode !== "undefined") {
+        if (!photoQrCode) {
+          photoQrCode = new Html5Qrcode("photoQrTemp", {
+            formatsToSupport: [
+              Html5QrcodeSupportedFormats.EAN_13,
+              Html5QrcodeSupportedFormats.EAN_8,
+              Html5QrcodeSupportedFormats.UPC_A,
+              Html5QrcodeSupportedFormats.UPC_E,
+              Html5QrcodeSupportedFormats.CODE_128
+            ],
+            useBarCodeDetectorIfSupported: true,
+            verbose: false
+          });
+        }
+        try {
+          const decoded = await photoQrCode.scanFile(file, false);
+          const valid = validateScannedCode(decoded, { janOnly, ignore192 });
+          if (valid) return valid;
+        } catch {}
+      }
+      return null;
+    }
+
+    async function detectBarcodeFromPhoto() {
+      if (!photoState.sourceCanvas) return null;
+      const janOnly = document.getElementById("janOnlyMode").checked;
+      const ignore192 = document.getElementById("ignoreBook192").checked;
+
+      const attempts = [
+        { forBarcode: false, rotate90: false, maxDim: 1600 },
+        { forBarcode: true,  rotate90: false, maxDim: 1600 },
+        { forBarcode: true,  rotate90: true,  maxDim: 1600 }
+      ];
+
+      for (const opt of attempts) {
+        try {
+          const working = await buildWorkingImage(opt);
+          const found = await tryDecodeFileOnce(working.file, janOnly, ignore192);
+          if (found) return found;
         } catch {}
       }
       return null;
@@ -1877,13 +2347,15 @@
       const isbnMatches = normalized.match(/ISBN[\s:\-]*([0-9\-]{10,17})/gi) || [];
       for (const m of isbnMatches) {
         const digits = m.replace(/[^0-9]/g, "");
-        if (digits.length === 13 || digits.length === 10) {
+        if ((digits.length === 13 && isValidBarcodeCheckDigit(digits)) || digits.length === 10) {
           candidates.push({ label: `ISBN: ${digits}`, query: digits, strong: true });
         }
       }
       const janMatches = normalized.match(/\b(?:978|979|49|45)[0-9]{10}\b/g) || [];
       for (const j of janMatches) {
-        candidates.push({ label: `JAN: ${j}`, query: j, strong: true });
+        if (isValidBarcodeCheckDigit(j)) {
+          candidates.push({ label: `JAN: ${j}`, query: j, strong: true });
+        }
       }
 
       const modelMatches = normalized.match(/\b[A-Z]{2,6}-[A-Z0-9]{2,10}(?:-[A-Z0-9]{1,8})?\b/g) || [];
@@ -2007,9 +2479,11 @@
           const candidates = [];
           const catId = CATEGORY_NAMES[parsed.category] ? parsed.category : "";
 
-          if (parsed.jan && /^[0-9]{8,14}$/.test(String(parsed.jan).replace(/[^0-9]/g, ""))) {
+          if (parsed.jan) {
             const j = String(parsed.jan).replace(/[^0-9]/g, "");
-            candidates.push({ label: `JAN: ${j}`, query: j, strong: true, category: "" });
+            if (/^[0-9]{8,14}$/.test(j) && isValidBarcodeCheckDigit(j)) {
+              candidates.push({ label: `JAN: ${j}`, query: j, strong: true, category: "" });
+            }
           }
           if (parsed.kataban) {
             const k = String(parsed.kataban).trim().toUpperCase();
@@ -2064,16 +2538,16 @@
         updateCropUi(false);
 
         if (!document.getElementById("photoAutoAnalyze").checked) {
-          setPhotoStatus("写真を読み込みました。文字・型番部分を指で囲んでから「🔤 OCR」または「✨ AI商品特定」を押してください（囲まず全体解析も可能です）。");
+          setPhotoStatus("写真を読み込みました。バーコード・文字・型番部分を指で囲んでから解析ボタンを押してください（囲まず全体解析も可能です）。");
           return;
         }
 
         setPhotoStatus("写真内のバーコードを検出中...", true);
         const code = await detectBarcodeFromPhoto();
-        if (code && !code.startsWith("192")) {
+        if (code) {
           playBeep();
           if (navigator.vibrate) navigator.vibrate(70);
-          setPhotoStatus(`✅ 写真からバーコードを検出しました：<strong>${esc(code)}</strong>`);
+          setPhotoStatus(`✅ 写真から検証済みバーコードを検出しました：<strong>${esc(code)}</strong>`);
           showPhotoCandidates([{ label: `バーコード: ${code}`, query: code, strong: true }], code);
           runLiveSearch(code, "写真バーコード");
           return;
@@ -2131,15 +2605,15 @@
     document.getElementById("photoBarcodeBtn").addEventListener("click", async () => {
       if (!photoState.sourceCanvas) return;
       const scopeLabel = photoState.crop ? "選択範囲" : "写真全体";
-      setPhotoStatus(`${scopeLabel}のバーコードを検出中...`, true);
+      setPhotoStatus(`${scopeLabel}のバーコードを3段階補正で検出中...`, true);
       const code = await detectBarcodeFromPhoto();
       if (code) {
         playBeep();
-        setPhotoStatus(`✅ ${scopeLabel}からバーコード検出：<strong>${esc(code)}</strong>`);
+        setPhotoStatus(`✅ ${scopeLabel}から検証済みバーコード検出：<strong>${esc(code)}</strong>`);
         showPhotoCandidates([{ label: `バーコード: ${code}`, query: code, strong: true }], code);
         runLiveSearch(code, photoState.crop ? "切抜バーコード" : "写真バーコード");
       } else {
-        setPhotoStatus(`${scopeLabel}にバーコードが見つかりませんでした。枠を調整するか「🔤 OCR」「✨ AI商品特定」をお試しください。`);
+        setPhotoStatus(`${scopeLabel}に有効なバーコードが見つかりませんでした。バーコード部分を大きく囲むか「🔤 OCR」「✨ AI商品特定」をお試しください。`);
       }
     });
 
@@ -2184,112 +2658,6 @@
       document.getElementById("photoCompareRow").innerHTML = renderCompareRowHtml(isJan ? { jan: q, title: q } : { title: q })
         .replace(/^<div class="compare-row">|<\/div>$/g, "");
       runLiveSearch(q, "写真検索");
-    });
-
-    // =========================================
-    // リアルタイム バーコードスキャナー
-    // =========================================
-    async function startScanner() {
-      initAudio();
-      if (typeof Html5Qrcode === "undefined") {
-        alert("読取ライブラリの読み込みに失敗しました。通信環境を確認してください。");
-        return;
-      }
-      if (!html5QrCode) html5QrCode = new Html5Qrcode("reader");
-      const config = {
-        fps: 12,
-        qrbox: { width: 260, height: 110 },
-        formatsToSupport: [
-          Html5QrcodeSupportedFormats.EAN_13,
-          Html5QrcodeSupportedFormats.EAN_8,
-          Html5QrcodeSupportedFormats.UPC_A,
-          Html5QrcodeSupportedFormats.UPC_E,
-          Html5QrcodeSupportedFormats.CODE_128
-        ]
-      };
-      try {
-        await html5QrCode.start({ facingMode: "environment" }, config, onScanSuccess);
-        isScanning = true;
-        torchOn = false;
-        document.getElementById("startScanBtn").style.display = "none";
-        document.getElementById("stopScanBtn").style.display = "block";
-        checkTorchSupport();
-      } catch (err) {
-        alert("カメラを起動できませんでした。HTTPS（GitHub Pages）で開いているか、カメラ権限を確認してください。\n" + err);
-      }
-    }
-
-    function checkTorchSupport() {
-      const btn = document.getElementById("torchBtn");
-      btn.style.display = "none";
-      try {
-        const caps = html5QrCode.getRunningTrackCameraCapabilities();
-        if (caps && caps.torchFeature && caps.torchFeature().isSupported()) {
-          btn.style.display = "block";
-          btn.textContent = "🔦 ライトOFF";
-        }
-      } catch {}
-    }
-
-    document.getElementById("torchBtn").addEventListener("click", async () => {
-      try {
-        const caps = html5QrCode.getRunningTrackCameraCapabilities();
-        const torch = caps.torchFeature();
-        torchOn = !torchOn;
-        await torch.apply(torchOn);
-        document.getElementById("torchBtn").textContent = torchOn ? "🔦 ライトON" : "🔦 ライトOFF";
-      } catch {
-        showToast("この端末ではライト制御に対応していません");
-      }
-    });
-
-    async function stopScanner() {
-      if (html5QrCode && isScanning) {
-        try { await html5QrCode.stop(); } catch {}
-      }
-      isScanning = false;
-      torchOn = false;
-      document.getElementById("startScanBtn").style.display = "block";
-      document.getElementById("stopScanBtn").style.display = "none";
-      document.getElementById("torchBtn").style.display = "none";
-    }
-
-    function onScanSuccess(decodedText) {
-      const code = decodedText.trim();
-      if (document.getElementById("ignoreBook192").checked && code.startsWith("192")) return;
-
-      const now = Date.now();
-      const prevTime = lastScanMap.get(code) || 0;
-      if (now - prevTime < 4000) return;
-      lastScanMap.set(code, now);
-
-      playBeep();
-      if (navigator.vibrate) navigator.vibrate(70);
-
-      document.getElementById("scannedCode").textContent = code;
-      document.getElementById("scanCompareRow").innerHTML = renderCompareRowHtml({ jan: code, title: code })
-        .replace(/^<div class="compare-row">|<\/div>$/g, "");
-      document.getElementById("scanResultBox").style.display = "block";
-
-      const isContinuous = document.getElementById("continuousScan").checked;
-      if (!isContinuous) {
-        stopScanner();
-        runLiveSearch(code, "バーコード");
-      } else {
-        showToast(`連続読取: ${code}`);
-        runLiveSearch(code, "バーコード", { silentScroll: true });
-      }
-    }
-
-    document.getElementById("startScanBtn").addEventListener("click", () => { lastScanMap.clear(); startScanner(); });
-    document.getElementById("stopScanBtn").addEventListener("click", stopScanner);
-    document.getElementById("scanSearchBtn").addEventListener("click", () => {
-      runLiveSearch(document.getElementById("scannedCode").textContent, "バーコード");
-    });
-    document.getElementById("scanCopyBtn").addEventListener("click", async () => {
-      const code = document.getElementById("scannedCode").textContent;
-      await navigator.clipboard.writeText(code);
-      showToast("コードをコピーしました");
     });
 
     // JAN / 型番 / キーワード送信
