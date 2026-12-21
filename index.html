@@ -1744,16 +1744,20 @@
       fill.style.width = `${Math.min(100, Math.round((count / required) * 100))}%`;
     }
 
+    // ※ Html5Qrcode.getCameras() は内部で getUserMedia({video:true}) を呼び出し
+    // iOS Safari の背面カメラを強制終了させるため、受動的な enumerateDevices() を使用
     async function populateCameraList() {
       try {
-        const devices = await Html5Qrcode.getCameras();
-        if (!devices || devices.length <= 1) return;
+        if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+        const allDevices = await navigator.mediaDevices.enumerateDevices();
+        const devices = allDevices.filter(d => d.kind === "videoinput" && d.deviceId);
+        if (devices.length <= 1) return;
         const row = document.getElementById("cameraSelectRow");
         const sel = document.getElementById("cameraSelect");
         const prev = selectedCameraId;
         sel.innerHTML = `<option value="">自動（標準背面カメラ）</option>` + devices.map((d, idx) => {
           const label = d.label || `カメラ ${idx + 1}`;
-          return `<option value="${esc(d.id)}" ${d.id === prev ? "selected" : ""}>${esc(label)}</option>`;
+          return `<option value="${esc(d.deviceId)}" ${d.deviceId === prev ? "selected" : ""}>${esc(label)}</option>`;
         }).join("");
         row.classList.add("show");
         document.getElementById("cameraTools").classList.add("show");
@@ -1795,14 +1799,18 @@
         if (zoomFeat && zoomFeat.isSupported()) {
           const min = zoomFeat.min();
           const max = Math.min(4, zoomFeat.max());
+          const current = typeof zoomFeat.value === "function" ? zoomFeat.value() : min;
           const slider = document.getElementById("zoomSlider");
           slider.min = String(min);
           slider.max = String(max);
           slider.step = String(zoomFeat.step() || 0.1);
-          const initZoom = max >= 1.5 && min <= 1.5 ? 1.5 : min;
+          slider.value = String(current);
+          document.getElementById("zoomValText").textContent = `${Number(current).toFixed(1)}x`;
+          document.querySelectorAll(".zoom-pill").forEach(btn => {
+            btn.classList.toggle("active", Math.abs(Number(btn.dataset.zoom) - Number(current)) < 0.15);
+          });
           zoomRow.style.display = "flex";
           toolsBox.classList.add("show");
-          applyZoomValue(initZoom);
         }
       } catch {}
     }
@@ -1814,44 +1822,78 @@
         return;
       }
 
-      if (isScanning) await stopScanner();
-
-      // 規格設定を確実に反映するため毎回クリーンに初期化
-      if (html5QrCode) {
-        try { await html5QrCode.clear(); } catch {}
+      if (isScanning) {
+        await stopScanner();
+        // iOS Safari でカメラハードウェアが完全に解放されるまで少し待機
+        await new Promise(r => setTimeout(r, 200));
       }
-      html5QrCode = new Html5Qrcode("reader", {
-        formatsToSupport: getScannerFormats(),
-        useBarCodeDetectorIfSupported: true,
-        experimentalFeatures: { useBarCodeDetectorIfSupported: true },
-        verbose: false
-      });
 
       const qrboxFn = (viewfinderWidth, viewfinderHeight) => ({
         width: Math.min(Math.floor(viewfinderWidth * 0.88), 340),
         height: Math.min(Math.floor(viewfinderHeight * 0.36), 130)
       });
 
-      const cameraArg = selectedCameraId || { facingMode: "environment" };
-      const highResConfig = {
-        fps: 15,
-        qrbox: qrboxFn,
-        disableFlip: true,
-        videoConstraints: selectedCameraId
-          ? { deviceId: { exact: selectedCameraId }, width: { ideal: 1920 }, height: { ideal: 1080 } }
-          : { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }
-      };
+      const attempts = selectedCameraId
+        ? [
+            {
+              camera: selectedCameraId,
+              config: {
+                fps: 15,
+                qrbox: qrboxFn,
+                disableFlip: true,
+                videoConstraints: { deviceId: { exact: selectedCameraId }, width: { ideal: 1280 }, height: { ideal: 720 } }
+              }
+            },
+            {
+              camera: selectedCameraId,
+              config: { fps: 12, qrbox: qrboxFn, disableFlip: true }
+            }
+          ]
+        : [
+            {
+              camera: { facingMode: { exact: "environment" } },
+              config: {
+                fps: 15,
+                qrbox: qrboxFn,
+                disableFlip: true,
+                videoConstraints: { facingMode: { exact: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }
+              }
+            },
+            {
+              camera: { facingMode: { exact: "environment" } },
+              config: { fps: 12, qrbox: qrboxFn, disableFlip: true }
+            },
+            {
+              camera: { facingMode: "environment" },
+              config: { fps: 12, qrbox: qrboxFn, disableFlip: true }
+            }
+          ];
 
-      try {
-        await html5QrCode.start(cameraArg, highResConfig, onScanSuccess);
-      } catch {
-        // 高解像度指定に非対応な端末向けフォールバック
+      let started = false;
+      let lastErr = "";
+
+      for (const att of attempts) {
         try {
-          await html5QrCode.start(cameraArg, { fps: 12, qrbox: qrboxFn, disableFlip: true }, onScanSuccess);
+          if (html5QrCode) {
+            try { await html5QrCode.clear(); } catch {}
+          }
+          html5QrCode = new Html5Qrcode("reader", {
+            formatsToSupport: getScannerFormats(),
+            useBarCodeDetectorIfSupported: true,
+            experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+            verbose: false
+          });
+          await html5QrCode.start(att.camera, att.config, onScanSuccess);
+          started = true;
+          break;
         } catch (err) {
-          alert("カメラを起動できませんでした。HTTPS（GitHub Pages）で開いているか、カメラ権限を確認してください。\n" + err);
-          return;
+          lastErr = err;
         }
+      }
+
+      if (!started) {
+        alert("カメラを起動できませんでした。HTTPS（GitHub Pages）で開いているか、カメラ権限を確認してください。\n" + lastErr);
+        return;
       }
 
       isScanning = true;
