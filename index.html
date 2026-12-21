@@ -748,7 +748,7 @@
       <button class="tab-btn" data-tab="check"><span class="tab-ico">✅</span><span>発送確認</span></button>
     </div>
 
-    <!-- 1. 高精度 バーコード読込（背面カメラ優先＋ワンタップ切替） -->
+    <!-- 1. 高精度 バーコード読込（背面カメラ確実起動＋安全切替） -->
     <div id="panel-barcode" class="card panel active">
       <div class="reader-wrap">
         <div id="reader"></div>
@@ -768,7 +768,7 @@
 
       <div class="row" style="margin-top:0;">
         <button id="startScanBtn" class="btn btn-primary" type="button">📷 背面カメラ起動</button>
-        <button id="switchCamBtn" class="btn btn-sub" type="button" style="display:none;">🔄 カメラ切替</button>
+        <button id="switchCamBtn" class="btn btn-sub" type="button" style="display:none;">🔄 レンズ/前面切替</button>
         <button id="torchBtn" class="btn btn-warn" type="button" style="display:none;">🔦 ライト</button>
         <button id="stopScanBtn" class="btn btn-danger" type="button" style="display:none;">停止</button>
       </div>
@@ -810,7 +810,7 @@
         読取成功時にビープ音を鳴らす
       </label>
       <p class="hint" style="margin-bottom:0;">
-        💡 インカメや超広角が映った場合は<strong>「🔄 カメラ切替」</strong>を押してください（選んだレンズを記憶します）。バーコードは赤い線に合わせ、15〜20cm離して1.5x〜2xズームが最も正確です。
+        💡 レンズが合わない場合は<strong>「🔄 レンズ/前面切替」</strong>または「📷 レンズ」欄で切替できます。バーコードは赤い線に合わせ、15〜20cm離して1.5x〜2xズームが最も正確です。
       </p>
 
       <div id="scanResultBox" class="scan-result">
@@ -1180,7 +1180,8 @@
     let isScanning = false;
     let torchOn = false;
     let availableCameras = [];
-    let selectedCameraId = localStorage.getItem(KEYS.cameraId) || "";
+    let selectedCameraId = "";
+    let currentFacingMode = "environment";
     let audioCtx = null;
     let lastScanMap = new Map();
     let scanVoteBuffer = [];
@@ -1190,6 +1191,8 @@
     let toastTimer = null;
 
     let photoState = { sourceCanvas: null, crop: null };
+
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
 
     function esc(str) {
       return String(str ?? "").replace(/[&<>"']/g, s => ({
@@ -1623,7 +1626,7 @@
     });
 
     // =========================================
-    // ★ 背面カメラ優先 ＆ ワンタップ切替バーコードスキャナー
+    // ★ 背面カメラ確実起動 ＆ 安全切替バーコードスキャナー
     // =========================================
     function getScannerFormats() {
       if (document.getElementById("janOnlyMode").checked) {
@@ -1652,33 +1655,24 @@
       fill.style.width = `${Math.min(100, Math.round((count / required) * 100))}%`;
     }
 
-    // カメラ一覧から「背面標準レンズ」を最優先でスコアリング選出
-    function pickBestRearCamera(devices) {
-      if (!devices || !devices.length) return null;
-      const frontRe = /(front|user|前面|内向き|selfie|facetime|truedepth|インカメラ)/i;
-      const rearRe = /(back|rear|environment|背面|外向き|アウト|facing back|camera2\s*0)/i;
-      const subLensRe = /(ultra|wide\s*angle|0\.5|macro|tele|depth|tof|超広角|マクロ|望遠)/i;
-
-      const scored = devices.map((d, idx) => {
-        const label = d.label || "";
-        let score = 0;
-        if (rearRe.test(label)) score += 100;
-        if (frontRe.test(label)) score -= 200;
-        if (!subLensRe.test(label)) score += 20;
-        if (/(wide|標準|main|トリプル|デュアル|camera 0)/i.test(label) && !/ultra|超広角/i.test(label)) score += 15;
-        // ラベルが空の端末は末尾側が背面カメラであることが多い
-        if (!label) score += idx * 5;
-        return { device: d, score };
-      });
-
-      scored.sort((a, b) => b.score - a.score);
-      return scored[0].score >= 0 ? scored[0].device : null;
+    function getRunningCameraSettings() {
+      try {
+        if (html5QrCode && isScanning && html5QrCode.getRunningTrackSettings) {
+          return html5QrCode.getRunningTrackSettings();
+        }
+      } catch {}
+      return null;
     }
 
+    // Html5Qrcode.getCameras() はインカメを掴むため使わず、enumerateDevices() のみ使用
     async function refreshCameraListAndUi() {
       try {
-        const devices = await Html5Qrcode.getCameras();
-        availableCameras = devices || [];
+        if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+          const all = await navigator.mediaDevices.enumerateDevices();
+          availableCameras = all
+            .filter(d => d.kind === "videoinput" && d.deviceId)
+            .map((d, idx) => ({ id: d.deviceId, label: d.label || `カメラ ${idx + 1}` }));
+        }
       } catch {
         availableCameras = [];
       }
@@ -1687,31 +1681,22 @@
       const row = document.getElementById("cameraSelectRow");
       const sel = document.getElementById("cameraSelect");
 
+      switchBtn.style.display = isScanning ? "block" : "none";
+      switchBtn.textContent = currentFacingMode === "environment" ? "🔄 レンズ/前面切替" : "🔄 背面へ戻す";
+
       if (availableCameras.length >= 2) {
-        switchBtn.style.display = isScanning ? "block" : "none";
-        const currentSettings = getRunningCameraSettings();
-        const activeId = selectedCameraId || currentSettings?.deviceId || "";
-        sel.innerHTML = `<option value="">自動（背面カメラ優先）</option>` + availableCameras.map((d, idx) => {
-          const label = d.label || `カメラ ${idx + 1}`;
-          return `<option value="${esc(d.id)}" ${d.id === activeId ? "selected" : ""}>${esc(label)}</option>`;
+        const settings = getRunningCameraSettings();
+        const activeId = selectedCameraId || settings?.deviceId || "";
+        sel.innerHTML = `<option value="">自動（背面カメラ優先）</option>` + availableCameras.map(d => {
+          return `<option value="${esc(d.id)}" ${d.id === activeId ? "selected" : ""}>${esc(d.label)}</option>`;
         }).join("");
         row.classList.add("show");
         document.getElementById("cameraTools").classList.add("show");
       } else {
-        switchBtn.style.display = "none";
         row.classList.remove("show");
       }
 
       updateActiveCameraLabel();
-    }
-
-    function getRunningCameraSettings() {
-      try {
-        if (html5QrCode && isScanning && html5QrCode.getRunningTrackSettings) {
-          return html5QrCode.getRunningTrackSettings();
-        }
-      } catch {}
-      return null;
     }
 
     function updateActiveCameraLabel() {
@@ -1723,10 +1708,12 @@
       const settings = getRunningCameraSettings();
       const activeId = settings?.deviceId || selectedCameraId;
       const matched = availableCameras.find(d => d.id === activeId);
-      const facing = settings?.facingMode === "environment" ? "背面" : (settings?.facingMode === "user" ? "前面/インカメ" : "");
-      const name = matched?.label || (facing ? `${facing}カメラ` : "カメラ起動中");
-      const hintText = availableCameras.length >= 2 ? "（違う場合は「🔄 カメラ切替」）" : "";
-      bar.textContent = `📷 使用中: ${name}${hintText}`;
+      const facingText = settings?.facingMode === "environment"
+        ? "背面"
+        : (settings?.facingMode === "user" ? "前面/インカメ" : (currentFacingMode === "environment" ? "背面指定" : "前面指定"));
+      const name = matched?.label ? `${matched.label} [${facingText}]` : `${facingText}カメラ`;
+      const resText = settings?.width && settings?.height ? ` (${settings.width}×${settings.height})` : "";
+      bar.textContent = `📷 使用中: ${name}${resText}`;
       bar.style.display = "block";
     }
 
@@ -1776,24 +1763,50 @@
         }
       } catch {}
 
-      // 起動後に連続オートフォーカスのみ安全に試行（失敗しても映像に影響なし）
       try {
         html5QrCode.applyVideoConstraints({ advanced: [{ focusMode: "continuous" }] }).catch(() => {});
       } catch {}
     }
 
-    async function startScanner(overrideCameraId = null) {
+    // 背面カメラの deviceId を事前プローブして解放待ちを入れる（iOS/Android両対策）
+    async function probeRearCameraId() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return "";
+      let stream = null;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode: { exact: "environment" } }
+        });
+        const track = stream.getVideoTracks()[0];
+        const settings = track ? track.getSettings() : null;
+        return settings?.deviceId || "";
+      } catch {
+        return "";
+      } finally {
+        if (stream) {
+          stream.getTracks().forEach(t => t.stop());
+          await sleep(300);
+        }
+      }
+    }
+
+    async function startScanner({ deviceId = "", facingMode = "environment" } = {}) {
       initAudio();
       if (typeof Html5Qrcode === "undefined") {
         alert("読取ライブラリの読み込みに失敗しました。通信環境を確認してください。");
         return;
       }
 
-      if (isScanning) await stopScanner();
+      if (isScanning) {
+        await stopScanner();
+        // スマホのカメラハードウェア解放を確実に待つ
+        await sleep(350);
+      }
 
       if (html5QrCode) {
         try { await html5QrCode.clear(); } catch {}
       }
+
       html5QrCode = new Html5Qrcode("reader", {
         formatsToSupport: getScannerFormats(),
         useBarCodeDetectorIfSupported: true,
@@ -1806,54 +1819,42 @@
         height: Math.min(Math.floor(viewfinderHeight * 0.36), 130)
       });
 
-      // ★ videoConstraints は渡さない（html5-qrcode の背面カメラ無視バグ回避）
-      const scanConfig = {
-        fps: 15,
-        qrbox: qrboxFn,
-        disableFlip: true
-      };
+      const scanConfig = { fps: 15, qrbox: qrboxFn, disableFlip: true };
 
-      // 試行順を組み立て：1)明示選択 → 2)exact背面 → 3)一覧から背面ID → 4)通常environment
+      // 起動候補の組み立て（インカメへの勝手なフォールバックを防ぐ）
       const candidates = [];
-      const explicitId = overrideCameraId !== null ? overrideCameraId : selectedCameraId;
-      if (explicitId) {
-        candidates.push({ arg: explicitId, label: "選択カメラ" });
+      if (deviceId) {
+        candidates.push(deviceId);
+      } else if (facingMode === "environment") {
+        candidates.push({ facingMode: { exact: "environment" } });
+        const probedRearId = await probeRearCameraId();
+        if (probedRearId) candidates.push(probedRearId);
+        candidates.push({ facingMode: "environment" });
+      } else {
+        candidates.push({ facingMode: { exact: "user" } });
+        candidates.push({ facingMode: "user" });
       }
-      candidates.push({ arg: { facingMode: { exact: "environment" } }, label: "背面強制" });
-
-      try {
-        const devices = await Html5Qrcode.getCameras();
-        availableCameras = devices || [];
-        const rear = pickBestRearCamera(availableCameras);
-        if (rear && rear.id !== explicitId) {
-          candidates.push({ arg: rear.id, label: rear.label || "背面ID" });
-        }
-      } catch {}
-
-      candidates.push({ arg: { facingMode: "environment" }, label: "標準フォールバック" });
 
       let started = false;
       let lastErr = null;
-      for (const cand of candidates) {
+      for (const arg of candidates) {
         try {
-          await html5QrCode.start(cand.arg, scanConfig, onScanSuccess);
+          await html5QrCode.start(arg, scanConfig, onScanSuccess);
           started = true;
           break;
         } catch (err) {
           lastErr = err;
-          // 保存されていた古いカメラIDが無効な場合はクリア
-          if (cand.arg === selectedCameraId) {
-            selectedCameraId = "";
-            localStorage.removeItem(KEYS.cameraId);
-          }
+          await sleep(200);
         }
       }
 
       if (!started) {
-        alert("カメラを起動できませんでした。HTTPS（GitHub Pages）で開いているか、ブラウザのカメラ権限を確認してください。\n" + lastErr);
+        alert("カメラを起動できませんでした。HTTPS環境とカメラ権限を確認してください。\n" + lastErr);
         return;
       }
 
+      currentFacingMode = facingMode;
+      selectedCameraId = deviceId;
       isScanning = true;
       torchOn = false;
       scanVoteBuffer = [];
@@ -1866,26 +1867,22 @@
     }
 
     async function switchToNextCamera() {
-      try {
-        if (!availableCameras.length) {
-          availableCameras = await Html5Qrcode.getCameras() || [];
-        }
-      } catch {}
-      if (availableCameras.length < 2) {
-        showToast("切り替えられる別カメラが見つかりませんでした");
+      const frontRe = /(front|user|前面|内向き|selfie|facetime|truedepth|インカメラ)/i;
+      const rearList = availableCameras.filter(d => !frontRe.test(d.label));
+
+      if (currentFacingMode === "environment" && rearList.length >= 2) {
+        const settings = getRunningCameraSettings();
+        const curId = settings?.deviceId || selectedCameraId;
+        const idx = rearList.findIndex(d => d.id === curId);
+        const nextCam = rearList[(idx + 1) % rearList.length];
+        showToast(`背面レンズ切替: ${nextCam.label}`);
+        await startScanner({ deviceId: nextCam.id, facingMode: "environment" });
         return;
       }
 
-      const settings = getRunningCameraSettings();
-      const curId = settings?.deviceId || selectedCameraId;
-      const curIdx = availableCameras.findIndex(d => d.id === curId);
-      const nextIdx = (curIdx + 1) % availableCameras.length;
-      const nextCam = availableCameras[nextIdx];
-
-      selectedCameraId = nextCam.id;
-      localStorage.setItem(KEYS.cameraId, selectedCameraId);
-      showToast(`切替 (${nextIdx + 1}/${availableCameras.length}): ${nextCam.label || "カメラ " + (nextIdx + 1)}`);
-      await startScanner(selectedCameraId);
+      const nextFacing = currentFacingMode === "environment" ? "user" : "environment";
+      showToast(nextFacing === "environment" ? "背面カメラへ切替中..." : "前面カメラへ切替中...");
+      await startScanner({ deviceId: "", facingMode: nextFacing });
     }
 
     async function stopScanner() {
@@ -1971,16 +1968,21 @@
       btn.addEventListener("click", () => applyZoomValue(btn.dataset.zoom));
     });
     document.getElementById("cameraSelect").addEventListener("change", async e => {
-      selectedCameraId = e.target.value;
-      if (selectedCameraId) localStorage.setItem(KEYS.cameraId, selectedCameraId);
-      else localStorage.removeItem(KEYS.cameraId);
-      if (isScanning) await startScanner(selectedCameraId);
+      const id = e.target.value;
+      if (isScanning) {
+        await startScanner({ deviceId: id, facingMode: "environment" });
+      }
     });
     document.getElementById("janOnlyMode").addEventListener("change", async () => {
-      if (isScanning) await startScanner();
+      if (isScanning) await startScanner({ deviceId: selectedCameraId, facingMode: currentFacingMode });
     });
 
-    document.getElementById("startScanBtn").addEventListener("click", () => { lastScanMap.clear(); startScanner(); });
+    document.getElementById("startScanBtn").addEventListener("click", () => {
+      lastScanMap.clear();
+      selectedCameraId = "";
+      localStorage.removeItem(KEYS.cameraId);
+      startScanner({ deviceId: "", facingMode: "environment" });
+    });
     document.getElementById("stopScanBtn").addEventListener("click", stopScanner);
     document.getElementById("scanSearchBtn").addEventListener("click", () => {
       runLiveSearch(document.getElementById("scannedCode").textContent, "バーコード");
