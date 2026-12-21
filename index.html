@@ -55,7 +55,7 @@
       box-shadow: 0 2px 6px rgba(0,0,0,0.12);
     }
     .header-title { font-weight: 800; font-size: 15px; }
-    .header-nav { display: flex; gap: 6px; }
+    .header-nav { display: flex; gap: 6px; align-items: center; }
     .nav-pill {
       color: #fff;
       text-decoration: none;
@@ -65,6 +65,13 @@
       padding: 6px 9px;
       border-radius: 6px;
       white-space: nowrap;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .nav-pill.muted {
+      background: rgba(0,0,0,0.28);
+      color: #dce5e2;
     }
     .container { max-width: 640px; margin: 0 auto; padding: 12px; }
     .card {
@@ -163,6 +170,17 @@
       cursor: pointer;
     }
     .check-row input { width: 17px; height: 17px; margin: 0; flex-shrink: 0; }
+    .sound-setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 7px 0;
+    }
+    .sound-setting-row .check-row {
+      margin: 0;
+      flex: 1;
+    }
     .quick-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 10px; }
     .q-chip {
       border: 1px solid var(--border);
@@ -793,6 +811,7 @@
   <header>
     <div class="header-title">駿河屋 買取ライブ検索</div>
     <div class="header-nav">
+      <button id="headerSoundBtn" class="nav-pill" type="button" aria-label="読取音のON/OFF切替">🔊 音ON</button>
       <a class="nav-pill" href="./deduction.html">📉 減額基準</a>
       <a id="headerOfficialLink" class="nav-pill" href="https://www.suruga-ya.jp/kaitori/search_buy?searchbox=1" target="_blank" rel="noopener">🔗 公式</a>
     </div>
@@ -867,6 +886,13 @@
         </div>
       </div>
 
+      <div class="sound-setting-row">
+        <label class="check-row">
+          <input type="checkbox" id="soundEnabled" checked />
+          読取成功時に「ピッ」と音を鳴らす
+        </label>
+        <button id="testBeepBtn" class="mini-btn mini-del" type="button">🔊 テスト</button>
+      </div>
       <label class="check-row">
         <input type="checkbox" id="janOnlyMode" checked />
         JAN / ISBN（13桁）に限定して誤読を防ぐ（推奨）
@@ -883,12 +909,8 @@
         <input type="checkbox" id="continuousScan" />
         連続スキャン（カメラを止めずに次々価格取得）
       </label>
-      <label class="check-row">
-        <input type="checkbox" id="soundEnabled" checked />
-        読取成功時にビープ音を鳴らす
-      </label>
       <p class="hint" style="margin-bottom:0;">
-        💡 コツ：バーコードを赤い横線に水平に合わせ、スマホを<strong>15〜20cmほど離して1.5x〜2xズーム</strong>するとピントが合いやすく正確です。
+        💡 設定はすべて自動保存されます。バーコードを赤い横線に水平に合わせ、スマホを<strong>15〜20cmほど離す</strong>とピントが合いやすく正確です。
       </p>
 
       <div id="scanResultBox" class="scan-result">
@@ -1192,7 +1214,21 @@
       goalYen: "sg_kaitori_goal_v4",
       checks: "sg_kaitori_checks_v4",
       geminiKey: "sg_kaitori_gemini_key_v4",
-      geminiModel: "sg_kaitori_gemini_model_v4"
+      geminiModel: "sg_kaitori_gemini_model_v4",
+      prefs: "sg_kaitori_prefs_v4"
+    };
+
+    const DEFAULT_PREFS = {
+      category: "",
+      janOnlyMode: true,
+      strictVoteCheck: true,
+      ignoreBook192: true,
+      continuousScan: false,
+      soundEnabled: true,
+      selectedCameraId: "",
+      photoAutoAnalyze: false,
+      resultSort: "default",
+      hideEstimateCheck: false
     };
 
     const CATEGORY_NAMES = {
@@ -1269,6 +1305,7 @@
     let torchOn = false;
     let selectedCameraId = "";
     let audioCtx = null;
+    let beepAudioEl = null;
     let lastScanMap = new Map();
     let scanVoteBuffer = [];
     let scanVoteClearTimer = null;
@@ -1295,9 +1332,180 @@
       toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
     }
 
+    // =========================================
+    // 全設定の保存・復元（localStorage）
+    // =========================================
+    function loadPrefs() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(KEYS.prefs) || "{}");
+        return { ...DEFAULT_PREFS, ...(saved && typeof saved === "object" ? saved : {}) };
+      } catch {
+        return { ...DEFAULT_PREFS };
+      }
+    }
+
+    function syncSoundToggleUi() {
+      const on = document.getElementById("soundEnabled").checked;
+      const btn = document.getElementById("headerSoundBtn");
+      btn.textContent = on ? "🔊 音ON" : "🔇 音OFF";
+      btn.classList.toggle("muted", !on);
+      try {
+        if (navigator.audioSession) navigator.audioSession.type = on ? "playback" : "ambient";
+      } catch {}
+    }
+
+    function saveAllPrefs() {
+      const prefs = {
+        category: document.getElementById("categorySelect").value,
+        janOnlyMode: document.getElementById("janOnlyMode").checked,
+        strictVoteCheck: document.getElementById("strictVoteCheck").checked,
+        ignoreBook192: document.getElementById("ignoreBook192").checked,
+        continuousScan: document.getElementById("continuousScan").checked,
+        soundEnabled: document.getElementById("soundEnabled").checked,
+        selectedCameraId: selectedCameraId || "",
+        photoAutoAnalyze: document.getElementById("photoAutoAnalyze").checked,
+        resultSort: document.getElementById("resultSort").value,
+        hideEstimateCheck: document.getElementById("hideEstimateCheck").checked
+      };
+      localStorage.setItem(KEYS.prefs, JSON.stringify(prefs));
+      syncSoundToggleUi();
+    }
+
+    function applyPrefsToUi() {
+      const p = loadPrefs();
+      document.getElementById("categorySelect").value = CATEGORY_NAMES[p.category] !== undefined ? p.category : "";
+      document.getElementById("janOnlyMode").checked = Boolean(p.janOnlyMode);
+      document.getElementById("strictVoteCheck").checked = Boolean(p.strictVoteCheck);
+      document.getElementById("ignoreBook192").checked = Boolean(p.ignoreBook192);
+      document.getElementById("continuousScan").checked = Boolean(p.continuousScan);
+      document.getElementById("soundEnabled").checked = Boolean(p.soundEnabled);
+      selectedCameraId = typeof p.selectedCameraId === "string" ? p.selectedCameraId : "";
+      document.getElementById("photoAutoAnalyze").checked = Boolean(p.photoAutoAnalyze);
+      const sortEl = document.getElementById("resultSort");
+      sortEl.value = ["default", "price_desc", "price_asc"].includes(p.resultSort) ? p.resultSort : "default";
+      document.getElementById("hideEstimateCheck").checked = Boolean(p.hideEstimateCheck);
+      syncSoundToggleUi();
+    }
+
+    // =========================================
+    // ★ 「ピッ」読取音（Web Audio + WAVフォールバック）
+    // =========================================
+    function createBeepWavDataUrl(freq = 2400, durationMs = 85, volume = 0.6) {
+      const sampleRate = 22050;
+      const numSamples = Math.floor(sampleRate * (durationMs / 1000));
+      const buffer = new ArrayBuffer(44 + numSamples * 2);
+      const view = new DataView(buffer);
+      const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+
+      writeStr(0, "RIFF");
+      view.setUint32(4, 36 + numSamples * 2, true);
+      writeStr(8, "WAVE");
+      writeStr(12, "fmt ");
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, "data");
+      view.setUint32(40, numSamples * 2, true);
+
+      const attack = Math.floor(sampleRate * 0.004);
+      const release = Math.floor(sampleRate * 0.018);
+      for (let i = 0; i < numSamples; i++) {
+        let env = 1;
+        if (i < attack) env = i / attack;
+        else if (i > numSamples - release) env = Math.max(0, (numSamples - i) / release);
+        const sample = Math.sin(2 * Math.PI * freq * (i / sampleRate)) * volume * env;
+        view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, sample)) * 32767, true);
+      }
+
+      const bytes = new Uint8Array(buffer);
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return "data:audio/wav;base64," + btoa(bin);
+    }
+
+    function initAudio() {
+      try {
+        if (navigator.audioSession) {
+          navigator.audioSession.type = document.getElementById("soundEnabled").checked ? "playback" : "ambient";
+        }
+      } catch {}
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          if (!audioCtx) audioCtx = new AudioCtx();
+          if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+          // iOS Safari で非同期再生を許可させるための無音1サンプル再生
+          const silentBuf = audioCtx.createBuffer(1, 1, 22050);
+          const src = audioCtx.createBufferSource();
+          src.buffer = silentBuf;
+          src.connect(audioCtx.destination);
+          src.start(0);
+        }
+      } catch {}
+      try {
+        if (!beepAudioEl) {
+          beepAudioEl = new Audio(createBeepWavDataUrl(2400, 85, 0.6));
+          beepAudioEl.preload = "auto";
+          beepAudioEl.playsInline = true;
+        }
+      } catch {}
+    }
+
+    function playBeep(force = false) {
+      if (!force && !document.getElementById("soundEnabled").checked) return;
+      try {
+        if (navigator.audioSession) navigator.audioSession.type = "playback";
+      } catch {}
+
+      let playedByWebAudio = false;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          if (!audioCtx) audioCtx = new AudioCtx();
+          if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+          if (audioCtx.state === "running") {
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(2400, now);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(0.45, now + 0.005);
+            gain.gain.setValueAtTime(0.45, now + 0.065);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.095);
+            playedByWebAudio = true;
+          }
+        }
+      } catch {}
+
+      if (!playedByWebAudio) {
+        try {
+          if (!beepAudioEl) {
+            beepAudioEl = new Audio(createBeepWavDataUrl(2400, 85, 0.6));
+            beepAudioEl.playsInline = true;
+          }
+          beepAudioEl.currentTime = 0;
+          beepAudioEl.play().catch(() => {});
+        } catch {}
+      }
+    }
+
+    // 初回操作時に自動でオーディオをアンロック
+    document.addEventListener("pointerdown", () => {
+      if (!audioCtx || audioCtx.state === "suspended") initAudio();
+    }, { passive: true });
+
     // ★ EAN-13 / JAN-13 / ISBN-13 / EAN-8 / UPC-A チェックデジット厳格検証
     function isValidBarcodeCheckDigit(code) {
-      if (!/^[0-9]+$/.test(code)) return true; // CODE-128英数等
+      if (!/^[0-9]+$/.test(code)) return true;
       const digits = code.split("").map(Number);
       if (digits.every(d => d === 0)) return false;
 
@@ -1379,29 +1587,6 @@
       `;
     }
 
-    function initAudio() {
-      try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === "suspended") audioCtx.resume();
-      } catch {}
-    }
-    function playBeep() {
-      if (!document.getElementById("soundEnabled").checked) return;
-      try {
-        initAudio();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = "sine";
-        osc.frequency.value = 1320;
-        gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.11);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.11);
-      } catch {}
-    }
-
     function getSelectedCategory() { return document.getElementById("categorySelect").value; }
     function getProxyUrl() {
       return (localStorage.getItem(KEYS.proxy) || DEFAULT_PROXY_URL).trim().replace(/\/+$/, "");
@@ -1445,7 +1630,6 @@
         totalNum === 0 ||
         /検索結果が見つかりません|該当する商品は見つかりません|一致する商品は見つかりません|お探しの商品は見つかりません|該当件数[：:\s]*0(?:\D|$)/.test(fullText);
 
-      // 戦略1：kaitori_detail リンクから親の商品ブロックを確実に特定
       const anchoredSet = new Set();
       for (const a of doc.querySelectorAll("a[href*='kaitori_detail']")) {
         let cur = a.parentElement;
@@ -1461,7 +1645,6 @@
         }
       }
 
-      // 戦略2：リンク起点で見つからない場合の汎用ブロック抽出（価格のみの狭い子要素は無視）
       let itemNodes = Array.from(anchoredSet);
       if (!itemNodes.length) {
         const rawCandidates = Array.from(
@@ -1577,7 +1760,6 @@
       return { items, totalText, totalNum, hasNext, isExplicitEmpty };
     }
 
-    // ★ パース結果まで検証し、制限ページや形式不一致なら自動で次の中継へフォールバック
     async function fetchSurugayaHtml(word, category, page) {
       const targetUrl = buildSurugayaUrl(word, category, page);
       const customProxy = getProxyUrl();
@@ -1702,7 +1884,6 @@
         const { parsed, via } = await fetchSurugayaHtml(cleaned, category, page);
 
         if (!parsed.items.length && !append) {
-          // カテゴリ絞り込みで0件なら自動で「全商品」で再検索
           if (category && !options.noCategoryRetry) {
             status.innerHTML = `<span><span class="spinner"></span>「${esc(CATEGORY_NAMES[category] || category)}」で0件のため「全商品」で再検索中...</span>`;
             return await runLiveSearch(cleaned, typeLabel, { ...options, category: "", page: 1, noCategoryRetry: true });
@@ -1745,8 +1926,15 @@
       }
     }
 
-    document.getElementById("resultSort").addEventListener("change", renderLiveResults);
-    document.getElementById("hideEstimateCheck").addEventListener("change", renderLiveResults);
+    document.getElementById("categorySelect").addEventListener("change", saveAllPrefs);
+    document.getElementById("resultSort").addEventListener("change", () => {
+      saveAllPrefs();
+      renderLiveResults();
+    });
+    document.getElementById("hideEstimateCheck").addEventListener("change", () => {
+      saveAllPrefs();
+      renderLiveResults();
+    });
 
     document.getElementById("liveResultList").addEventListener("click", e => {
       const btn = e.target.closest("[data-action='add-cart']");
@@ -1783,6 +1971,39 @@
     document.getElementById("openCartTabBtn").addEventListener("click", () => {
       switchTab("cart");
       window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    // 読取音のON/OFF切替＆テスト再生（変更は即保存）
+    document.getElementById("headerSoundBtn").addEventListener("click", () => {
+      const cb = document.getElementById("soundEnabled");
+      cb.checked = !cb.checked;
+      saveAllPrefs();
+      if (cb.checked) {
+        initAudio();
+        playBeep(true);
+        showToast("🔊 読取音「ピッ」：ON（保存しました）");
+      } else {
+        showToast("🔇 読取音：OFF（保存しました）");
+      }
+    });
+    document.getElementById("soundEnabled").addEventListener("change", e => {
+      saveAllPrefs();
+      if (e.target.checked) {
+        initAudio();
+        playBeep(true);
+        showToast("🔊 読取音「ピッ」：ON（保存しました）");
+      } else {
+        showToast("🔇 読取音：OFF（保存しました）");
+      }
+    });
+    document.getElementById("testBeepBtn").addEventListener("click", () => {
+      initAudio();
+      if (!document.getElementById("soundEnabled").checked) {
+        showToast("🔇 音がOFFになっています（ONにすると鳴ります）");
+        return;
+      }
+      playBeep(true);
+      showToast("🔊 「ピッ」テスト再生");
     });
 
     // =========================================
@@ -1903,9 +2124,33 @@
         height: Math.min(Math.floor(viewfinderHeight * 0.36), 130)
       });
 
+      const envAttempts = [
+        {
+          isFallbackEnv: true,
+          camera: { facingMode: { exact: "environment" } },
+          config: {
+            fps: 15,
+            qrbox: qrboxFn,
+            disableFlip: true,
+            videoConstraints: { facingMode: { exact: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }
+          }
+        },
+        {
+          isFallbackEnv: true,
+          camera: { facingMode: { exact: "environment" } },
+          config: { fps: 12, qrbox: qrboxFn, disableFlip: true }
+        },
+        {
+          isFallbackEnv: true,
+          camera: { facingMode: "environment" },
+          config: { fps: 12, qrbox: qrboxFn, disableFlip: true }
+        }
+      ];
+
       const attempts = selectedCameraId
         ? [
             {
+              isFallbackEnv: false,
               camera: selectedCameraId,
               config: {
                 fps: 15,
@@ -1915,29 +2160,13 @@
               }
             },
             {
+              isFallbackEnv: false,
               camera: selectedCameraId,
               config: { fps: 12, qrbox: qrboxFn, disableFlip: true }
-            }
+            },
+            ...envAttempts
           ]
-        : [
-            {
-              camera: { facingMode: { exact: "environment" } },
-              config: {
-                fps: 15,
-                qrbox: qrboxFn,
-                disableFlip: true,
-                videoConstraints: { facingMode: { exact: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }
-              }
-            },
-            {
-              camera: { facingMode: { exact: "environment" } },
-              config: { fps: 12, qrbox: qrboxFn, disableFlip: true }
-            },
-            {
-              camera: { facingMode: "environment" },
-              config: { fps: 12, qrbox: qrboxFn, disableFlip: true }
-            }
-          ];
+        : envAttempts;
 
       let started = false;
       let lastErr = "";
@@ -1954,6 +2183,10 @@
             verbose: false
           });
           await html5QrCode.start(att.camera, att.config, onScanSuccess);
+          if (selectedCameraId && att.isFallbackEnv) {
+            selectedCameraId = "";
+            saveAllPrefs();
+          }
           started = true;
           break;
         } catch (err) {
@@ -2057,11 +2290,17 @@
     });
     document.getElementById("cameraSelect").addEventListener("change", async e => {
       selectedCameraId = e.target.value;
+      saveAllPrefs();
       if (isScanning) await startScanner();
     });
     document.getElementById("janOnlyMode").addEventListener("change", async () => {
+      saveAllPrefs();
       if (isScanning) await startScanner();
     });
+    document.getElementById("strictVoteCheck").addEventListener("change", saveAllPrefs);
+    document.getElementById("ignoreBook192").addEventListener("change", saveAllPrefs);
+    document.getElementById("continuousScan").addEventListener("change", saveAllPrefs);
+    document.getElementById("photoAutoAnalyze").addEventListener("change", saveAllPrefs);
 
     document.getElementById("startScanBtn").addEventListener("click", () => { lastScanMap.clear(); startScanner(); });
     document.getElementById("stopScanBtn").addEventListener("click", stopScanner);
@@ -2750,6 +2989,7 @@
 
     document.getElementById("photoBarcodeBtn").addEventListener("click", async () => {
       if (!photoState.sourceCanvas) return;
+      initAudio();
       const scopeLabel = photoState.crop ? "選択範囲" : "写真全体";
       setPhotoStatus(`${scopeLabel}のバーコードを3段階補正で検出中...`, true);
       const code = await detectBarcodeFromPhoto();
@@ -3015,12 +3255,13 @@
     // JSONバックアップ／復元（APIキーは安全のため除外）
     document.getElementById("exportJsonBtn").addEventListener("click", () => {
       const payload = {
-        version: 4,
+        version: 5,
         exportedAt: new Date().toISOString(),
         cart: getCart(),
         manual: getManualList(),
         history: getHistory(),
         checks: getChecks(),
+        prefs: loadPrefs(),
         proxy: getProxyUrl(),
         geminiModel: getGeminiModelPref(),
         goalYen: getGoalYen()
@@ -3049,10 +3290,11 @@
         if (Array.isArray(data.manual)) localStorage.setItem(KEYS.manual, JSON.stringify(data.manual));
         if (Array.isArray(data.history)) localStorage.setItem(KEYS.history, JSON.stringify(data.history));
         if (data.checks && typeof data.checks === "object") localStorage.setItem(KEYS.checks, JSON.stringify(data.checks));
+        if (data.prefs && typeof data.prefs === "object") localStorage.setItem(KEYS.prefs, JSON.stringify({ ...DEFAULT_PREFS, ...data.prefs }));
         if (typeof data.proxy === "string") localStorage.setItem(KEYS.proxy, data.proxy);
         if (typeof data.geminiModel === "string") localStorage.setItem(KEYS.geminiModel, data.geminiModel);
         if (data.goalYen !== undefined) localStorage.setItem(KEYS.goalYen, String(data.goalYen));
-        syncSettingsUi(); renderCart(); renderManualList(); renderHistory(); renderChecklist();
+        applyPrefsToUi(); syncSettingsUi(); renderCart(); renderManualList(); renderHistory(); renderChecklist();
         showToast("バックアップを復元しました");
       } catch {
         alert("JSONファイルの読み込みに失敗しました。");
@@ -3222,9 +3464,13 @@
       if (key) badges.push(model === "auto" ? "AI:3.0優先" : `AI:${model}`);
       document.getElementById("proxyStatusBadge").textContent = badges.join(" / ");
     }
-    document.getElementById("saveSettingsBtn").addEventListener("click", () => {
+
+    function saveDetailedSettings(showMsg = true) {
       const url = document.getElementById("proxyUrlInput").value.trim().replace(/\/+$/, "");
-      if (url && !url.startsWith("http")) return alert("プロキシURLは https:// から始まる形式で入力してください。");
+      if (url && !url.startsWith("http")) {
+        if (showMsg) alert("プロキシURLは https:// から始まる形式で入力してください。");
+        return false;
+      }
       const key = document.getElementById("geminiKeyInput").value.trim();
       const model = document.getElementById("geminiModelSelect").value || "auto";
       const goal = Math.max(0, parseInt(document.getElementById("goalYenInput").value || "3000", 10));
@@ -3232,18 +3478,28 @@
       localStorage.setItem(KEYS.geminiKey, key);
       localStorage.setItem(KEYS.geminiModel, model);
       localStorage.setItem(KEYS.goalYen, String(goal));
+      saveAllPrefs();
       syncSettingsUi();
       renderCart();
-      showToast("設定を保存しました");
-    });
+      if (showMsg) showToast("設定を保存しました");
+      return true;
+    }
+
+    document.getElementById("saveSettingsBtn").addEventListener("click", () => saveDetailedSettings(true));
+    document.getElementById("proxyUrlInput").addEventListener("change", () => saveDetailedSettings(false));
+    document.getElementById("geminiKeyInput").addEventListener("change", () => saveDetailedSettings(false));
+    document.getElementById("geminiModelSelect").addEventListener("change", () => saveDetailedSettings(true));
+    document.getElementById("goalYenInput").addEventListener("change", () => saveDetailedSettings(false));
+
     document.getElementById("clearProxyBtn").addEventListener("click", () => {
       localStorage.removeItem(KEYS.proxy);
       syncSettingsUi();
       showToast(DEFAULT_PROXY_URL ? "埋め込み専用プロキシへ戻しました" : "自動中継モードに戻しました");
     });
 
-    // 初期描画
+    // 初期描画（保存済み設定をすべて復元）
     document.getElementById("headerOfficialLink").href = SURUGAYA_SEARCH_BASE + "?searchbox=1";
+    applyPrefsToUi();
     syncSettingsUi();
     renderGuide();
     renderChecklist();
